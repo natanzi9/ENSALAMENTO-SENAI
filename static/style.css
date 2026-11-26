@@ -1,0 +1,189 @@
+/* style.css - estilos do sistema (tudo em um arquivo só) */
+
+body {
+    margin: 0;
+    font-family: Arial, sans-serif;
+    background: #f3f6fa;
+    color: #14233b;
+}
+
+/* ----- barra de cima ----- */
+.topo {
+    background: #0a4c9a;
+    color: white;
+    padding: 16px 32px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+.topo nav {
+    margin-left: auto;
+    display: flex;
+    gap: 20px;
+}
+.topo a {
+    color: white;
+    text-decoration: none;
+}
+.topo a:hover {
+    text-decoration: underline;
+}
+
+main {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 24px 32px;
+}
+
+/* ----- caixas brancas ----- */
+.cartao {
+    background: white;
+    border: 1px solid #d9e1ec;
+    border-radius: 8px;
+    padding: 20px;
+    margin-bottom: 20px;
+}
+.colunas {
+    display: flex;
+    gap: 20px;
+    align-items: flex-start;
+}
+.colunas .cartao {
+    flex: 1;
+}
+
+/* ----- formulários ----- */
+label {
+    display: block;
+    font-weight: bold;
+    font-size: 14px;
+    margin-bottom: 12px;
+}
+input, select {
+    display: block;
+    width: 100%;
+    box-sizing: border-box;
+    margin-top: 6px;
+    padding: 10px;
+    font-size: 15px;
+    border: 1px solid #d9e1ec;
+    border-radius: 6px;
+}
+button {
+    background: #0a4c9a;
+    color: white;
+    border: 0;
+    border-radius: 6px;
+    padding: 12px 20px;
+    font-size: 15px;
+    font-weight: bold;
+    cursor: pointer;
+}
+button:hover {
+    background: #083b78;
+}
+
+/* dias da semana (checkboxes) */
+.dias {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 12px;
+}
+.dia {
+    font-weight: normal;
+}
+.dia input {
+    display: inline;
+    width: auto;
+}
+
+/* ----- tabelas ----- */
+table {
+    width: 100%;
+    border-collapse: collapse;
+}
+th, td {
+    text-align: left;
+    padding: 10px;
+    border-bottom: 1px solid #d9e1ec;
+}
+th {
+    background: #f3f6fa;
+    color: #4a5a72;
+}
+
+/* ----- tela de login ----- */
+.pagina-login {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 100vh;
+}
+.login {
+    width: 340px;
+}
+.erro {
+    color: #b3261e;
+    font-weight: bold;
+}
+
+/* ----- monitor da TV (letras grandes, fundo claro) ----- */
+.tv {
+    background: white;
+}
+.tv-topo {
+    background: #0a4c9a;
+    color: white;
+    padding: 24px 48px;
+    font-size: 40px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+.tv-data {
+    font-size: 24px;
+    text-align: right;
+}
+.tv-data strong {
+    font-size: 40px;
+}
+.tv-tabela {
+    margin: 24px 48px;
+    width: calc(100% - 96px);
+    font-size: 34px;
+}
+.tv-tabela th {
+    font-size: 22px;
+    border-bottom: 3px solid #0a4c9a;
+}
+.tv-tabela td {
+    padding: 22px 12px;
+}
+.tv-sala {
+    background: #e3edfa;
+    color: #0a4c9a;
+    font-weight: bold;
+    padding: 6px 20px;
+    border-radius: 8px;
+}
+.tv-vazio {
+    font-size: 34px;
+    text-align: center;
+    margin-top: 120px;
+}
+
+/* ----- extras da versão visual ----- */
+.botao {
+    display: block;
+    background: #0a4c9a;
+    color: white;
+    text-align: center;
+    text-decoration: none;
+    border-radius: 6px;
+    padding: 12px 20px;
+    font-weight: bold;
+}
+.dica {
+    font-size: 13px;
+    color: #4a5a72;
+}

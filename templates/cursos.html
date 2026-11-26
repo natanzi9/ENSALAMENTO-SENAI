@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block titulo %}Cursos e UCs{% endblock %}
+
+{% block conteudo %}
+<h1>Cursos e UCs</h1>
+
+<div class="colunas">
+    <section class="cartao">
+        <h2>Novo curso</h2>
+        <label>Nome do curso <input value="Técnico em Redes"></label>
+        <label>Turno <select><option>Manhã</option><option>Tarde</option><option>Noite</option></select></label>
+        <button>Salvar curso</button>
+    </section>
+
+    <section class="cartao">
+        <h2>Nova UC (matéria)</h2>
+        <label>Nome da UC <input value="Redes de Computadores"></label>
+        <label>Carga horária (horas) <input value="60"></label>
+        <button>Salvar UC</button>
+    </section>
+</div>
+
+<section class="cartao">
+    <h2>Cursos cadastrados</h2>
+    <table>
+        <tr><th>Curso</th><th>Turno</th><th>UCs</th></tr>
+        <tr><td>Téc. Desenvolvimento de Sistemas</td><td>Noite</td><td>Programação Web, Banco de Dados, Lógica</td></tr>
+        <tr><td>Téc. Eletromecânica</td><td>Manhã</td><td>Eletricidade, Comandos Elétricos</td></tr>
+        <tr><td>Téc. Mecânica</td><td>Tarde</td><td>Usinagem, Metrologia</td></tr>
+    </table>
+</section>
+{% endblock %}

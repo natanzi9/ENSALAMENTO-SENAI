@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block titulo %}Salas e horários{% endblock %}
+
+{% block conteudo %}
+<h1>Salas e horários</h1>
+
+<div class="colunas">
+    <section class="cartao">
+        <h2>Nova sala</h2>
+        <label>Nome da sala <input value="Sala 14"></label>
+        <label>Capacidade (alunos) <input value="30"></label>
+        <button>Salvar sala</button>
+    </section>
+
+    <section class="cartao">
+        <h2>Nova aula</h2>
+        <label>Professor <select><option>Carlos Mendes</option><option>Ana Souza</option></select></label>
+        <label>UC <select><option>Programação Web</option><option>Banco de Dados</option></select></label>
+        <label>Sala <select><option>Sala 12</option><option>Sala 05</option></select></label>
+
+        <p>Dias da semana</p>
+        <div class="dias">
+            <label class="dia"><input type="checkbox" checked> Seg</label>
+            <label class="dia"><input type="checkbox"> Ter</label>
+            <label class="dia"><input type="checkbox" checked> Qua</label>
+            <label class="dia"><input type="checkbox"> Qui</label>
+            <label class="dia"><input type="checkbox"> Sex</label>
+            <label class="dia"><input type="checkbox"> Sáb</label>
+        </div>
+
+        <label>Início <input value="19:00"></label>
+        <label>Fim <input value="22:00"></label>
+        <button>Salvar aula</button>
+    </section>
+</div>
+
+<section class="cartao">
+    <h2>Aulas cadastradas</h2>
+    <table>
+        <tr><th>Sala</th><th>Curso</th><th>UC</th><th>Dias</th><th>Horário</th></tr>
+        <tr><td>Sala 12</td><td>Téc. Desenvolvimento de Sistemas</td><td>Programação Web</td><td>Seg, Qua</td><td>19:00 às 22:00</td></tr>
+        <tr><td>Sala 12</td><td>Téc. Desenvolvimento de Sistemas</td><td>Banco de Dados</td><td>Ter, Qui</td><td>19:00 às 22:00</td></tr>
+        <tr><td>Sala 05</td><td>Téc. Eletromecânica</td><td>Eletricidade</td><td>Seg, Ter, Qua</td><td>08:00 às 12:00</td></tr>
+    </table>
+</section>
+{% endblock %}

@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Aulas de hoje - SENAI</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body class="tv">
+    <header class="tv-topo">
+        <div><strong>SENAI</strong> Aulas de hoje</div>
+        <div class="tv-data">
+            <strong>18:45</strong><br>
+            Quarta-feira, 25/11/2026
+        </div>
+    </header>
+
+    <table class="tv-tabela">
+        <tr><th>Curso</th><th>Matéria</th><th>Sala</th></tr>
+        <tr><td>Téc. Desenvolvimento de Sistemas</td><td>Programação Web</td><td><span class="tv-sala">Sala 12</span></td></tr>
+        <tr><td>Téc. Eletromecânica</td><td>Eletricidade</td><td><span class="tv-sala">Sala 05</span></td></tr>
+        <tr><td>Téc. Eletrotécnica</td><td>Instalações Elétricas</td><td><span class="tv-sala">Sala 03</span></td></tr>
+        <tr><td>Téc. Mecânica</td><td>Usinagem</td><td><span class="tv-sala">Oficina 02</span></td></tr>
+        <tr><td>Téc. Redes de Computadores</td><td>Redes de Computadores</td><td><span class="tv-sala">Sala 14</span></td></tr>
+    </table>
+</body>
+</html>

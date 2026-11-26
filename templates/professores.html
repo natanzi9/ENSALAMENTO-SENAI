@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block titulo %}Professores{% endblock %}
+
+{% block conteudo %}
+<h1>Professores</h1>
+
+<section class="cartao">
+    <h2>Novo professor</h2>
+    <label>Nome completo <input value="Marcos Oliveira"></label>
+    <label>Área <input value="Informática"></label>
+    <button>Salvar professor</button>
+</section>
+
+<section class="cartao">
+    <h2>Professores cadastrados</h2>
+    <table>
+        <tr><th>Nome</th><th>Área</th><th>UCs que ministra</th></tr>
+        <tr><td>Carlos Mendes</td><td>Informática</td><td>Programação Web, Lógica</td></tr>
+        <tr><td>Ana Souza</td><td>Informática</td><td>Banco de Dados</td></tr>
+        <tr><td>Roberto Lima</td><td>Eletroeletrônica</td><td>Eletricidade, Comandos Elétricos</td></tr>
+        <tr><td>Paula Ferreira</td><td>Mecânica</td><td>Usinagem, Metrologia</td></tr>
+    </table>
+</section>
+{% endblock %}

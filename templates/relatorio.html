@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block titulo %}Relatório completo{% endblock %}
+
+{% block conteudo %}
+<h1>Relatório completo de ensalamento</h1>
+<p>Todas as aulas de todos os dias. Uso interno da coordenação.</p>
+
+<section class="cartao">
+    <table>
+        <tr><th>Professor</th><th>Curso</th><th>UC</th><th>Sala</th><th>Dias</th><th>Horário</th></tr>
+        <tr><td>Carlos Mendes</td><td>Téc. Desenvolvimento de Sistemas</td><td>Programação Web</td><td>Sala 12</td><td>Seg, Qua</td><td>19:00 às 22:00</td></tr>
+        <tr><td>Ana Souza</td><td>Téc. Desenvolvimento de Sistemas</td><td>Banco de Dados</td><td>Sala 12</td><td>Ter, Qui</td><td>19:00 às 22:00</td></tr>
+        <tr><td>Roberto Lima</td><td>Téc. Eletromecânica</td><td>Eletricidade</td><td>Sala 05</td><td>Seg, Ter, Qua</td><td>08:00 às 12:00</td></tr>
+        <tr><td>Roberto Lima</td><td>Téc. Eletromecânica</td><td>Comandos Elétricos</td><td>Sala 06</td><td>Qui</td><td>08:00 às 12:00</td></tr>
+        <tr><td>Paula Ferreira</td><td>Téc. Mecânica</td><td>Usinagem</td><td>Oficina 02</td><td>Seg, Ter, Qua</td><td>13:00 às 17:00</td></tr>
+        <tr><td>Paula Ferreira</td><td>Téc. Mecânica</td><td>Metrologia</td><td>Sala 08</td><td>Qui</td><td>13:00 às 17:00</td></tr>
+    </table>
+</section>
+{% endblock %}
