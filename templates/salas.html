@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="pt-BR">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Salas e horários - Ensalamento SENAI</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/salas.css') }}">
+</head>
+
+<body>
+    <header class="topo">
+        <strong>SENAI</strong> Ensalamento
+        <nav>
+            <a href="{{ url_for('cursos') }}">Cursos e UCs</a>
+            <a href="{{ url_for('professores') }}">Professores</a>
+            <a href="{{ url_for('salas') }}" class="ativo">Salas e horários</a>
+            <a href="{{ url_for('relatorio') }}">Relatório completo</a>
+            <a href="{{ url_for('login') }}">Sair</a>
+        </nav>
+    </header>
+
+    <main>
+        <h1>Salas e horários</h1>
+
+        <div class="colunas">
+            <section class="cartao">
+                <h2>Nova sala</h2>
+                <label>Nome da sala <input type="text"></label>
+                <label>Capacidade (alunos) <input type="text"></label>
+                <button>Salvar sala</button>
+            </section>
+
+            <section class="cartao">
+                <h2>Nova aula</h2>
+
+                <label>Professor
+                    <select>
+                        <option></option>
+                    </select>
+                </label>
+
+                <label>UC
+                    <select>
+                        <option></option>
+                    </select>
+                </label>
+
+                <label>Sala
+                    <select>
+                        <option></option>
+                    </select>
+                </label>
+
+                <p>Dias da semana</p>
+                <div class="dias">
+                    <label class="dia"><input type="checkbox" checked> Seg</label>
+                    <label class="dia"><input type="checkbox"> Ter</label>
+                    <label class="dia"><input type="checkbox" checked> Qua</label>
+                    <label class="dia"><input type="checkbox"> Qui</label>
+                    <label class="dia"><input type="checkbox"> Sex</label>
+                    <label class="dia"><input type="checkbox"> Sáb</label>
+                </div>
+
+                <label>Início <input type="time"></label>
+
+                <label>Fim <input type="time"></label>
+
+                <button>Salvar aula</button>
+
+            </section>
+        </div>
+
+        <section class="cartao">
+            <h2>Aulas cadastradas</h2>
+            <table>
+                <tr>
+                    <th>Sala</th>
+                    <th>Curso</th>
+                    <th>UC</th>
+                    <th>Dias</th>
+                    <th>Horário</th>
+                </tr>
+                <tr>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                </tr>
+                <tr>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                </tr>
+                <tr>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                </tr>
+            </table>
+        </section>
+    </main>
+</body>
+
+</html>

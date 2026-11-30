@@ -1,0 +1,92 @@
+/* professores.css - estilos só da página professores */
+
+body {
+    margin: 0;
+    font-family: Arial, sans-serif;
+    background: #f3f6fa;
+    color: #14233b;
+}
+
+/* ----- barra de cima ----- */
+.topo {
+    background: #0a4c9a;
+    color: white;
+    padding: 16px 32px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+.topo nav {
+    margin-left: auto;
+    display: flex;
+    gap: 20px;
+}
+.topo a {
+    color: white;
+    text-decoration: none;
+}
+.topo a:hover,
+.topo a.ativo {
+    text-decoration: underline;
+}
+
+main {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 24px 32px;
+}
+
+/* ----- caixas brancas ----- */
+.cartao {
+    background: white;
+    border: 1px solid #d9e1ec;
+    border-radius: 8px;
+    padding: 20px;
+    margin-bottom: 20px;
+}
+
+/* ----- campos e botão ----- */
+label {
+    display: block;
+    font-weight: bold;
+    font-size: 14px;
+    margin-bottom: 12px;
+}
+input, select {
+    display: block;
+    width: 100%;
+    box-sizing: border-box;
+    margin-top: 6px;
+    padding: 10px;
+    font-size: 15px;
+    border: 1px solid #d9e1ec;
+    border-radius: 6px;
+}
+button {
+    background: #0a4c9a;
+    color: white;
+    border: 0;
+    border-radius: 6px;
+    padding: 12px 20px;
+    font-size: 15px;
+    font-weight: bold;
+    cursor: pointer;
+}
+button:hover {
+    background: #083b78;
+}
+
+/* ----- tabela ----- */
+table {
+    width: 100%;
+    border-collapse: collapse;
+}
+th, td {
+    text-align: left;
+    padding: 10px;
+    border-bottom: 1px solid #d9e1ec;
+}
+th {
+    background: #f3f6fa;
+    color: #4a5a72;
+}

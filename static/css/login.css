@@ -1,0 +1,59 @@
+/* login.css - estilos só da página login */
+
+body {
+    margin: 0;
+    font-family: Arial, sans-serif;
+    background: #f3f6fa;
+    color: #14233b;
+}
+
+/* ----- centraliza a caixa na tela ----- */
+body {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 100vh;
+}
+
+/* ----- caixas brancas ----- */
+.cartao {
+    background: white;
+    border: 1px solid #d9e1ec;
+    border-radius: 8px;
+    padding: 20px;
+    width: 340px;
+}
+
+/* ----- campos ----- */
+label {
+    display: block;
+    font-weight: bold;
+    font-size: 14px;
+    margin-bottom: 12px;
+}
+input {
+    display: block;
+    width: 100%;
+    box-sizing: border-box;
+    margin-top: 6px;
+    padding: 10px;
+    font-size: 15px;
+    border: 1px solid #d9e1ec;
+    border-radius: 6px;
+}
+
+/* ----- botão (é um link) ----- */
+.botao {
+    display: block;
+    background: #0a4c9a;
+    color: white;
+    text-align: center;
+    text-decoration: none;
+    border-radius: 6px;
+    padding: 12px 20px;
+    font-weight: bold;
+}
+.dica {
+    font-size: 13px;
+    color: #4a5a72;
+}

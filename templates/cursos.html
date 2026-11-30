@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="pt-BR">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Cursos e UCs - Ensalamento SENAI</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/cursos.css') }}">
+</head>
+
+<body>
+    <header class="topo">
+        <strong>SENAI</strong> Ensalamento
+        <nav>
+            <a href="{{ url_for('cursos') }}" class="ativo">Cursos e UCs</a>
+            <a href="{{ url_for('professores') }}">Professores</a>
+            <a href="{{ url_for('salas') }}">Salas e horários</a>
+            <a href="{{ url_for('relatorio') }}">Relatório completo</a>
+            <a href="{{ url_for('login') }}">Sair</a>
+        </nav>
+    </header>
+
+    <main>
+        <h1>Cursos e UCs</h1>
+
+        <div class="colunas">
+            <section class="cartao">
+                <h2>Novo curso</h2>
+                <label>Nome do curso <input type="text"></label>
+
+                <label>Turno
+                    <select>
+                        <option>Manhã</option>
+                        <option>Tarde</option>
+                        <option>Noite</option>
+                    </select>
+                </label>
+                <button>Salvar curso</button>
+            </section>
+
+            <section class="cartao">
+                <h2>Nova UC (matéria)</h2>
+                <label>Nome da UC <input type="text"></label>
+                <label>Carga horária (horas) <input type="text"></label>
+                <button>Salvar UC</button>
+            </section>
+        </div>
+
+        <section class="cartao">
+            <h2>Cursos cadastrados</h2>
+            <table>
+                <tr>
+                    <th>Curso</th>
+                    <th>Turno</th>
+                    <th>UCs</th>
+                </tr>
+                <tr>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                </tr>
+            </table>
+        </section>
+    </main>
+</body>
+
+</html>
