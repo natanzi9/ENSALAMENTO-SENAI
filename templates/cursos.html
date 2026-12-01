@@ -76,14 +76,12 @@
         <table>
           <tr>
             <th>Curso</th>
-            <th>Carga horária</th>
             <th>Turno</th>
             <th>UCs</th>
           </tr>
           {% for curso in cursos %}
           <tr>
             <td>{{ curso.nome }}</td>
-            <td>{{ curso.carga }} h</td>
             <td>{{ curso.turno }}</td>
             <td>
               {% for uc in ucs if uc.curso_id == curso.id %} {{ uc.nome }}{% if

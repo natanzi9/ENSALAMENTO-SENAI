@@ -34,8 +34,9 @@ def cursos():
 def novo_curso():
     con = banco()
     cursor = con.cursor()
-    cursor.execute("INSERT INTO cursos (nome, turno) VALUES (%s, %s)",
-                   (request.form["nome"], request.form["turno"]))
+    cursor.execute("INSERT INTO cursos (nome, turno, carga) VALUES (%s, %s, %s)",
+                   (request.form["nome"], request.form["turno"],
+                    request.form["carga"]))
     con.commit()
     cursor.close()
     con.close()
@@ -190,4 +191,4 @@ def monitor():
 
 
 if __name__ == "__main__":
-    app.run(debug=True)
+    app.run(host="0.0.0.0", port=5000)
