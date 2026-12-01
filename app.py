@@ -1,7 +1,15 @@
 from flask import Flask, render_template
+import mysql.connector
 
 app = Flask(__name__)
 
+def banco():
+    return mysql.connector.connect(
+        host="localhost",
+        user="root",
+        password="",
+        database="ensalamento_senai"
+    )
 
 @app.route("/")
 def login():
