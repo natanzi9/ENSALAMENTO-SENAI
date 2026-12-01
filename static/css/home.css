@@ -1,0 +1,75 @@
+/* home.css - estilos só da página inicial */
+
+body {
+    margin: 0;
+    font-family: Arial, sans-serif;
+    background: #f3f6fa;
+    color: #14233b;
+}
+
+/* ----- barra de cima ----- */
+.topo {
+    background: #0a4c9a;
+    color: white;
+    padding: 16px 32px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+.topo nav {
+    margin-left: auto;
+    display: flex;
+    gap: 20px;
+}
+.topo a {
+    color: white;
+    text-decoration: none;
+}
+.topo a:hover {
+    text-decoration: underline;
+}
+
+main {
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 32px;
+}
+
+/* ----- os 4 cartões ----- */
+.cartoes {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+    margin-top: 24px;
+}
+.cartao-home {
+    display: block;
+    background: white;
+    border: 1px solid #d9e1ec;
+    border-radius: 10px;
+    padding: 28px;
+    text-decoration: none;
+    color: #14233b;
+}
+.cartao-home:hover {
+    border-color: #0a4c9a;
+    box-shadow: 0 4px 12px rgba(10, 76, 154, 0.15);
+}
+.cartao-home h2 {
+    margin: 12px 0 8px;
+}
+.cartao-home p {
+    margin: 0;
+    color: #4a5a72;
+}
+.numero {
+    display: inline-block;
+    width: 36px;
+    height: 36px;
+    line-height: 36px;
+    text-align: center;
+    border-radius: 50%;
+    background: #e3edfa;
+    color: #0a4c9a;
+    font-weight: bold;
+}

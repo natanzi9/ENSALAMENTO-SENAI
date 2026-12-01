@@ -1,96 +1,104 @@
 <!doctype html>
 <html lang="pt-BR">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Cursos e UCs - Ensalamento SENAI</title>
-    <link
-      rel="stylesheet"
-      href="{{ url_for('static', filename='css/cursos.css') }}"
-    />
-  </head>
 
-  <body>
-    <header class="topo">
-      <strong>SENAI</strong> Ensalamento
-      <nav>
-        <a href="{{ url_for('cursos') }}" class="ativo">Cursos e UCs</a>
-        <a href="{{ url_for('professores') }}">Professores</a>
-        <a href="{{ url_for('salas') }}">Salas e horários</a>
-        <a href="{{ url_for('relatorio') }}">Relatório completo</a>
-        <a href="{{ url_for('login') }}">Sair</a>
-      </nav>
-    </header>
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Cursos e UCs - Ensalamento SENAI</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/cursos.css') }}" />
+</head>
 
-    <main>
-      <h1>Cursos e UCs</h1>
+<body>
+  <header class="topo">
+    <strong>SENAI</strong> Ensalamento
+    <nav>
+      <a href="{{ url_for('home') }}">Home</a>
+      <a href="{{ url_for('cursos') }}" class="ativo">Cursos e UCs</a>
+      <a href="{{ url_for('professores') }}">Professores</a>
+      <a href="{{ url_for('salas') }}">Salas e horários</a>
+      <a href="{{ url_for('login') }}">Sair</a>
+    </nav>
+  </header>
 
-      <div class="colunas">
-        <section class="cartao">
-          <h2>Novo curso</h2>
-          <form method="post" action="{{ url_for('novo_curso') }}">
-            <label
-              >Nome do curso
-              <input type="text" name="nome" required />
-            </label>
+  <main>
+    <h1>Cursos e UCs</h1>
 
-            <label
-              >Carga horária do curso (horas)
-              <input type="number" name="carga" required />
-            </label>
+    <div class="colunas">
+      <section class="cartao">
+        <h2>Novo curso</h2>
+        <form method="post" action="{{ url_for('novo_curso') }}">
+          <label>Nome do curso
+            <input type="text" name="nome" required />
+          </label>
 
-            <label
-              >Turno
-              <select name="turno">
-                <option>Manhã</option>
-                <option>Tarde</option>
-                <option>Noite</option>
-              </select>
-            </label>
-            <button>Salvar curso</button>
-          </form>
-        </section>
+          <label>Carga horária do curso (horas)
+            <input type="number" name="carga" required />
+          </label>
 
-        <section class="cartao">
-          <h2>Nova UC (matéria)</h2>
-          <form method="post" action="{{ url_for('nova_uc') }}">
-            <label>Nome da UC <input type="text" name="nome" required /></label>
-            <label
-              >Carga horária (horas) <input type="number" name="carga" required
-            /></label>
-            <label
-              >Curso
-              <select name="curso_id">
-                {% for curso in cursos %}
-                <option value="{{ curso.id }}">{{ curso.nome }}</option>
-                {% endfor %}
-              </select>
-            </label>
-            <button>Salvar UC</button>
-          </form>
-        </section>
-      </div>
+          <label>Turno
+            <select name="turno">
+              <option>Manhã</option>
+              <option>Tarde</option>
+              <option>Noite</option>
+              <option>Integral</option>
+            </select>
+          </label>
+
+          <label>Local
+            <select name="local_curso" required>
+              <option>Sesi</option>
+              <option>Seed</option>
+              <option>Seed externo</option>
+              <option>Aprendizagem</option>
+              <option>Aprendizagem externo</option>
+            </select>
+          </label>
+
+          <button>Salvar curso</button>
+        </form>
+
+      </section>
 
       <section class="cartao">
-        <h2>Cursos cadastrados</h2>
-        <table>
-          <tr>
-            <th>Curso</th>
-            <th>Turno</th>
-            <th>UCs</th>
-          </tr>
-          {% for curso in cursos %}
-          <tr>
-            <td>{{ curso.nome }}</td>
-            <td>{{ curso.turno }}</td>
-            <td>
-              {% for uc in ucs if uc.curso_id == curso.id %} {{ uc.nome }}{% if
-              not loop.last %}, {% endif %} {% endfor %}
-            </td>
-          </tr>
-          {% endfor %}
-        </table>
+        <h2>Nova UC (matéria)</h2>
+        <form method="post" action="{{ url_for('nova_uc') }}">
+          <label>Nome da UC <input type="text" name="nome" required /></label>
+          <label>Carga horária (horas) <input type="number" name="carga" required /></label>
+          <label>Curso
+            <select name="curso_id" required>
+              {% for curso in cursos %}
+              <option value="{{ curso.id }}">{{ curso.nome }}</option>
+              {% endfor %}
+            </select>
+          </label>
+          <button>Salvar UC</button>
+        </form>
       </section>
-    </main>
-  </body>
+    </div>
+
+    <section class="cartao">
+      <h2>Cursos cadastrados</h2>
+      <table>
+        <th>Curso</th>
+        <th>Turno</th>
+        <th>Local</th>
+        <th>UCs</th>
+
+        {% for curso in cursos %}
+        <tr>
+          <td>{{ curso.nome }}</td>
+          <td>{{ curso.turno }}</td>
+          <td>{{ curso.local_curso }}</td>
+          <td>
+            {% for uc in ucs if uc.curso_id == curso.id %}
+            {{ uc.nome }}{% if not loop.last %}, {% endif %}
+            {% endfor %}
+          </td>
+        </tr>
+        {% endfor %}
+      </table>
+    </section>
+  </main>
+</body>
+
 </html>
