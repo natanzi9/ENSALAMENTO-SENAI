@@ -25,9 +25,29 @@
 
         <section class="cartao">
             <h2>Novo professor</h2>
-            <label>Nome completo <input type="text"></label>
-            <label>Área <input type="text"></label>
-            <button>Salvar professor</button>
+            <form method="post" action="{{ url_for('novo_professor') }}">
+                <label>Nome completo
+                    <input type="text" name="nome" required>
+                </label>
+
+                <label>Área (curso)
+                    <select name="area" required>
+                        {% for curso in cursos %}
+                            <option value="{{ curso.nome }}">{{ curso.nome }}</option>
+                        {% endfor %}
+                    </select>
+                </label>
+
+                <label>UC que ministra
+                    <select name="uc_id" required>
+                        {% for uc in ucs %}
+                            <option value="{{ uc.id }}">{{ uc.nome }} ({{ uc.curso }})</option>
+                        {% endfor %}
+                    </select>
+                </label>
+
+                <button>Salvar professor</button>
+            </form>
         </section>
 
         <section class="cartao">
@@ -36,13 +56,15 @@
                 <tr>
                     <th>Nome</th>
                     <th>Área</th>
-                    <th>UCs que ministra</th>
+                    <th>UC que ministra</th>
                 </tr>
+                {% for professor in professores %}
                 <tr>
-                    <td></td>
-                    <td></td>
-                    <td></td>
+                    <td>{{ professor.nome }}</td>
+                    <td>{{ professor.area }}</td>
+                    <td>{{ professor.uc or "-" }}</td>
                 </tr>
+                {% endfor %}
             </table>
         </section>
     </main>
