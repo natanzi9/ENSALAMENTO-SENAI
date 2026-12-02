@@ -1,3 +1,4 @@
+drop database if exists ensalamento_senai;
 CREATE DATABASE ensalamento_senai;
 USE ensalamento_senai;
 
@@ -20,8 +21,9 @@ CREATE TABLE ucs (
 CREATE TABLE professores (
     id INT AUTO_INCREMENT PRIMARY KEY,
     nome VARCHAR(100) NOT NULL,
-    area VARCHAR(100) NOT NULL,       
-    uc_id INT NULL,                      
+    area VARCHAR(100) NOT NULL,    
+    categoria VARCHAR(50) NULL,
+    uc_id INT NULL,                
     FOREIGN KEY (uc_id) REFERENCES ucs(id)
 );
 
@@ -31,6 +33,11 @@ CREATE TABLE professor_ucs (
   PRIMARY KEY (professor_id, uc_id)
 );
 
+CREATE TABLE IF NOT EXISTS professor_cursos (
+  professor_id INT NOT NULL,
+  curso_id INT NOT NULL,
+  PRIMARY KEY (professor_id, curso_id)
+);
 CREATE TABLE salas (
     id INT AUTO_INCREMENT PRIMARY KEY,
     nome VARCHAR(50) NOT NULL,
