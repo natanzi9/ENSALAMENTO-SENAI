@@ -128,3 +128,16 @@ th {
   width: auto;
   margin-right: 6px;
 }
+.tabela-ucs .uc-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 6px 0;
+}
+
+.tabela-ucs .uc-item input[type="checkbox"] {
+  display: inline-block;
+  width: auto;
+  margin: 0;
+  flex: 0 0 auto;
+}

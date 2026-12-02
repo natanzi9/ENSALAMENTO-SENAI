@@ -147,67 +147,6 @@ def professores():
         professores_vinculo=professores_vinculo,
         vinculos=vinculos
     )
-    
-    
-    con = banco()
-    cursor = con.cursor(dictionary=True)
-
-    cursor.execute("SELECT id, nome FROM cursos ORDER BY nome")
-    lista_cursos = cursor.fetchall()
-
-    # Mantém os dados para o formulário de cadastro atual, se ele ainda usa UCs.
-    cursor.execute("""
-        SELECT ucs.id, ucs.nome, cursos.nome AS curso
-        FROM ucs
-        JOIN cursos ON cursos.id = ucs.curso_id
-        ORDER BY cursos.nome, ucs.nome
-    """)
-    lista_ucs = cursor.fetchall()
-
-    # Lista de professores, exibindo todas as UCs já associadas.
-    cursor.execute("""
-        SELECT p.id, p.nome, p.area,
-               GROUP_CONCAT(DISTINCT u.nome ORDER BY u.nome SEPARATOR ', ') AS uc
-        FROM professores p
-        LEFT JOIN professor_ucs pu ON pu.professor_id = p.id
-        LEFT JOIN ucs u ON u.id = pu.uc_id
-        GROUP BY p.id, p.nome, p.area
-        ORDER BY p.nome
-    """)
-    lista = cursor.fetchall()
-
-    # Dados para os seletores dependentes: professor por curso e UC por curso.
-    cursor.execute("""
-        SELECT id, nome, curso_id
-        FROM professores
-        WHERE curso_id IS NOT NULL
-        ORDER BY nome
-    """)
-    professores_vinculo = cursor.fetchall()
-
-    cursor.execute("""
-        SELECT id, nome, curso_id
-        FROM ucs
-        ORDER BY nome
-    """)
-    ucs_vinculo = cursor.fetchall()
-
-    cursor.execute("SELECT professor_id, uc_id FROM professor_ucs")
-    vinculos = cursor.fetchall()
-
-    cursor.close()
-    con.close()
-
-    return render_template(
-        "professores.html",
-        professores=lista,
-        cursos=lista_cursos,
-        ucs=lista_ucs,
-        professores_vinculo=professores_vinculo,
-        ucs_vinculo=ucs_vinculo,
-        vinculos=vinculos
-    )
-
 
 @app.route("/professores/novo", methods=["POST"])
 def novo_professor():
@@ -401,4 +340,4 @@ def monitor():
 
 
 if __name__ == "__main__":
-    app.run(host="0.0.0.0", port=5001, debug=True)
+    app.run(host="0.0.0.0", port=5000, debug=True)

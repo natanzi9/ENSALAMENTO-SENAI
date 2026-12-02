@@ -1,139 +1,168 @@
 <!doctype html>
 <html lang="pt-BR">
-
-<head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Professores - Ensalamento SENAI</title>
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/professores.css') }}">
-</head>
-<div id="dados-vinculo" hidden data-professores='{{ professores_vinculo|default([], true)|tojson|forceescape }}'
-    data-ucs='{{ ucs|default([], true)|tojson|forceescape }}'
-    data-vinculos='{{ vinculos|default([], true)|tojson|forceescape }}'>
-</div>
 
-<script src="{{ url_for('static', filename='js/main.js') }}" defer></script>
+    <link
+      rel="stylesheet"
+      href="{{ url_for('static', filename='css/professores.css') }}"
+    />
+  </head>
 
-<body>
+  <body>
     <header class="topo">
-        <strong>SENAI</strong> Ensalamento
-        <nav>
-            <a href="{{ url_for('home') }}">Home</a>
-            <a href="{{ url_for('cursos') }}">Cursos e UCs</a>
-            <a href="{{ url_for('professores') }}" class="ativo">Professores</a>
-            <a href="{{ url_for('salas') }}">Salas e horários</a>
-            <a href="{{ url_for('login') }}">Sair</a>
-        </nav>
+      <strong>SENAI</strong> Ensalamento
+      <nav>
+        <a href="{{ url_for('home') }}">Home</a>
+        <a href="{{ url_for('cursos') }}">Cursos e UCs</a>
+        <a href="{{ url_for('professores') }}" class="ativo">Professores</a>
+        <a href="{{ url_for('salas') }}">Salas e horários</a>
+        <a href="{{ url_for('login') }}">Sair</a>
+      </nav>
     </header>
 
     <main>
-        <h1>Professores</h1>
+      <h1>Professores</h1>
 
-        <section class="cartao">
-            <h2>Novo professor</h2>
+      <section class="cartao">
+        <h2>Novo professor</h2>
 
-            <form method="post" action="{{ url_for('novo_professor') }}">
-                <label>
-                    Nome do professor
-                    <input type="text" name="nome" required>
-                </label>
+        <form method="post" action="{{ url_for('novo_professor') }}">
+          <label>
+            Nome do professor
+            <input type="text" name="nome" required />
+          </label>
 
-                <label>
-                    Área / curso
-                    <select name="curso_id" required>
-                        <option value="">Selecione um curso</option>
-                        {% for curso in cursos %}
-                        <option value="{{ curso.id }}">{{ curso.nome }}</option>
-                        {% endfor %}
-                    </select>
-                </label>
+          <label>
+            Área / curso
+            <select name="curso_id" required>
+              <option value="">Selecione um curso</option>
+              {% for curso in cursos %}
+              <option value="{{ curso.id }}">{{ curso.nome }}</option>
+              {% endfor %}
+            </select>
+          </label>
 
-                <label>
-                    Categoria e horário
-                    <select name="categoria" required>
-                        <option value="Mensalista - manhã/tarde">Mensalista — manhã/tarde</option>
-                        <option value="Mensalista - tarde/noite">Mensalista — tarde/noite</option>
-                        <option value="Horista - manhã/tarde">Horista — manhã/tarde</option>
-                        <option value="Horista - tarde/noite">Horista — tarde/noite</option>
-                        <option value="RPA - manhã/tarde">RPA — manhã/tarde</option>
-                        <option value="RPA - tarde/noite">RPA — tarde/noite</option>
-                    </select>
-                </label>
+          <label>
+            Categoria e horário
+            <select name="categoria" required>
+              {% for tipo in ['Mensalista', 'Horista', 'RPA'] %} {% for turno in
+              ['manhã/tarde', 'tarde/noite'] %}
+              <option value="{{ tipo }} - {{ turno }}">
+                {{ tipo }} — {{ turno }}
+              </option>
+              {% endfor %} {% endfor %}
+            </select>
+          </label>
 
-                <button type="submit">Salvar professor</button>
-            </form>
-        </section>
+          <button type="submit">Salvar professor</button>
+        </form>
+      </section>
 
-        <section class="cartao">
-            <h2>Relacionar professor às UCs</h2>
+      <section class="cartao">
+        <h2>Relacionar professor às UCs</h2>
 
-            <form method="post" action="{{ url_for('salvar_ucs_professor') }}">
-                <label>
-                    Curso
-                    <select name="curso_id" id="cursoSelect" required>
-                        <option value="">Selecione um curso</option>
-                        {% for curso in cursos %}
-                        <option value="{{ curso.id }}">{{ curso.nome }}</option>
-                        {% endfor %}
-                    </select>
-                </label>
+        <form
+          id="formAssociarUcs"
+          method="post"
+          action="{{ url_for('salvar_ucs_professor') }}"
+        >
+          <label>
+            Curso do professor
+            <select id="cursoSelect" name="curso_id" required>
+              <option value="">Selecione um curso</option>
+              {% for curso in cursos %}
+              <option value="{{ curso.id }}">{{ curso.nome }}</option>
+              {% endfor %}
+            </select>
+          </label>
 
-                <label>
-                    Professor
-                    <select name="professor_id" id="professorSelect" required>
-                        <option value="">Selecione um professor</option>
-                        {% for professor in professores_vinculo %}
-                        <option value="{{ professor.id }}" data-curso-id="{{ professor.curso_id }}">
-                            {{ professor.nome }}
-                        </option>
-                        {% endfor %}
-                    </select>
-                </label>
+          <!-- Mantenha aqui o restante do formulário -->
+          <label>
+            Professor
+            <select id="professorSelect" name="professor_id" required>
+              <option value="">Selecione um professor</option>
+              {% for professor in professores_vinculo %}
+              <option
+                value="{{ professor.id }}"
+                data-curso-id="{{ professor.curso_id }}"
+              >
+                {{ professor.nome }}
+              </option>
+              {% endfor %}
+            </select>
+          </label>
 
-                <p>Marque uma ou mais UCs:</p>
-                <div id="listaUcs" class="lista-ucs">
-                    {% for uc in ucs %}
-                    <label class="uc-opcao" data-curso-id="{{ uc.curso_id }}">
-                        <input type="checkbox" name="uc_ids" value="{{ uc.id }}">
-                        {{ uc.nome }}
+          <p>Marque as UCs que o professor ministra:</p>
+
+          <div class="tabela-ucs-container">
+            <table class="tabela-ucs">
+              <thead>
+                <tr>
+                  {% for curso in cursos %}
+                  <th>{{ curso.nome }}</th>
+                  {% endfor %}
+                </tr>
+              </thead>
+
+              <tbody>
+                <tr>
+                  {% for curso in cursos %}
+                  <td>
+                    {% for uc in ucs if uc.curso_id == curso.id %}
+                    <label class="uc-item">
+                      <input
+                        type="checkbox"
+                        name="uc_ids"
+                        value="{{ uc.id }}"
+                        data-curso-id="{{ uc.curso_id }}"
+                      /> {{ uc.nome }}
                     </label>
-                    {% endfor %}
-                </div>
-
-                <button type="submit">Salvar UCs</button>
-            </form>
-        </section>
-        <section class="cartao">
-            <h2>Professores e suas UCs</h2>
-
-            <table>
-                <thead>
-                    <tr>
-                        <th>Professor</th>
-                        <th>Área / curso</th>
-                        <th>Categoria</th>
-                        <th>UCs que ministra</th>
-                    </tr>
-                </thead>
-
-                <tbody>
-                    {% for professor in professores %}
-                    <tr>
-                        <td>{{ professor.nome }}</td>
-                        <td>{{ professor.area }}</td>
-                        <td>{{ professor.categoria or "-" }}</td>
-                        <td>{{ professor.ucs or "Nenhuma UC associada" }}</td>
-                    </tr>
                     {% else %}
-                    <tr>
-                        <td colspan="4">Nenhum professor cadastrado.</td>
-                    </tr>
+                    <span>Sem UCs cadastradas</span>
                     {% endfor %}
-                </tbody>
+                  </td>
+                  {% endfor %}
+                </tr>
+              </tbody>
             </table>
-        </section>
+          </div>
+
+          <button type="submit">Salvar UCs</button>
+        </form>
+      </section>
+
+      <section class="cartao">
+        <h2>Professores e suas UCs</h2>
+
+        <table>
+          <thead>
+            <tr>
+              <th>Professor</th>
+              <th>Área / curso</th>
+              <th>Categoria</th>
+              <th>UCs que ministra</th>
+            </tr>
+          </thead>
+
+          <tbody>
+            {% for professor in professores %}
+            <tr>
+              <td>{{ professor.nome }}</td>
+              <td>{{ professor.area }}</td>
+              <td>{{ professor.categoria or "-" }}</td>
+              <td>{{ professor.ucs or "Nenhuma UC associada" }}</td>
+            </tr>
+            {% else %}
+            <tr>
+              <td colspan="4">Nenhum professor cadastrado.</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </section>
     </main>
-
-</body>
-
+  </body>
 </html>

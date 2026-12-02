@@ -1,81 +1,72 @@
 document.addEventListener("DOMContentLoaded", () => {
+  const form = document.getElementById("formAssociarUcs");
   const cursoSelect = document.getElementById("cursoSelect");
   const professorSelect = document.getElementById("professorSelect");
-  const opcoesUc = document.querySelectorAll(".uc-opcao");
 
-  if (!cursoSelect || !professorSelect || opcoesUc.length === 0) {
-    console.error("Confira os IDs cursoSelect/professorSelect e as opções .uc-opcao.");
+  if (!form || !cursoSelect || !professorSelect) {
+    console.error("Não encontrei o formulário, o curso ou o professor.");
     return;
   }
 
-  function atualizarOpcoes() {
+  function filtrarProfessores() {
     const cursoId = cursoSelect.value;
 
-    // Mostra apenas professores do curso escolhido. O seletor continua habilitado.
-    for (const professor of professorSelect.options) {
-      if (!professor.value) continue;
+    Array.from(professorSelect.options).forEach((opcao) => {
+      if (!opcao.value) {
+        opcao.hidden = false;
+        return;
+      }
 
-      professor.hidden =
-        cursoId !== "" && professor.dataset.cursoId !== cursoId;
-    }
+      opcao.hidden =
+        cursoId !== "" && opcao.dataset.cursoId !== cursoId;
+    });
 
-    // Se o curso mudar, limpa a seleção anterior de professor.
-    const professorAtual = professorSelect.selectedOptions[0];
+    const selecionado = professorSelect.selectedOptions[0];
+
     if (
-      professorAtual &&
-      professorAtual.value &&
-      professorAtual.dataset.cursoId !== cursoId
+      selecionado &&
+      selecionado.value &&
+      selecionado.dataset.cursoId !== cursoId
     ) {
       professorSelect.value = "";
     }
-
-    // As caixas das UCs aparecem assim que o curso é escolhido.
-    for (const opcao of opcoesUc) {
-      opcao.hidden =
-        cursoId === "" || opcao.dataset.cursoId !== cursoId;
-    }
   }
 
-  cursoSelect.addEventListener("change", atualizarOpcoes);
-  atualizarOpcoes();
-}); 
-document.addEventListener("DOMContentLoaded", () => {
-  const cursoSelect = document.getElementById("cursoSelect");
-  const professorSelect = document.getElementById("professorSelect");
-  const opcoesUc = document.querySelectorAll(".uc-opcao");
+  cursoSelect.addEventListener("change", filtrarProfessores);
+  filtrarProfessores();
 
-  if (!cursoSelect || opcoesUc.length === 0) return;
+  form.addEventListener("submit", (event) => {
+    const professor = professorSelect.selectedOptions[0];
 
-  function atualizarTela() {
-    const cursoId = cursoSelect.value;
+    if (!professor || !professor.value) {
+      event.preventDefault();
+      alert("Selecione um professor.");
+      return;
+    }
 
-    opcoesUc.forEach((opcao) => {
-      const pertenceAoCurso = opcao.dataset.cursoId === cursoId;
+    const ucsMarcadas = Array.from(
+      form.querySelectorAll('input[name="uc_ids"]:checked')
+    );
 
-      // Usamos display diretamente para evitar conflito com o CSS.
-      opcao.style.display = pertenceAoCurso ? "block" : "none";
+    if (ucsMarcadas.length === 0) {
+      event.preventDefault();
+      alert("Marque pelo menos uma UC.");
+      return;
+    }
 
-      // Ao trocar de curso, desmarca UCs que não pertencem ao curso selecionado.
-      if (!pertenceAoCurso) {
-        const checkbox = opcao.querySelector('input[type="checkbox"]');
-        if (checkbox) checkbox.checked = false;
-      }
+    const cursoProfessor = professor.dataset.cursoId;
+
+    const ucDeOutroCurso = ucsMarcadas.some((checkbox) => {
+      const cursoUc =
+        checkbox.dataset.cursoId ||
+        checkbox.closest("[data-curso-id]")?.dataset.cursoId;
+
+      return cursoUc !== cursoProfessor;
     });
 
-    // Filtra também os professores pelo curso, se o seletor existir.
-    if (professorSelect) {
-      Array.from(professorSelect.options).forEach((opcao) => {
-        if (!opcao.value) {
-          opcao.hidden = false;
-          return;
-        }
-
-        opcao.hidden =
-          cursoId !== "" && opcao.dataset.cursoId !== cursoId;
-      });
+    if (ucDeOutroCurso) {
+      event.preventDefault();
+      alert("Você marcou uma UC que não pertence ao curso deste professor.");
     }
-  }
-
-  cursoSelect.addEventListener("change", atualizarTela);
-  atualizarTela();
+  });
 });
