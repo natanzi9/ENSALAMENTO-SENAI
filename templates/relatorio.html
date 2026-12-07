@@ -15,9 +15,6 @@
       <strong>SENAI</strong> Ensalamento
       <nav>
         <a href="{{ url_for('home') }}">Home</a>
-        <a href="{{ url_for('relatorio') }}" class="ativo"
-          >Relatório completo</a
-        >
         <a href="{{ url_for('login') }}">Sair</a>
       </nav>
     </header>
@@ -25,6 +22,26 @@
     <main>
       <h1>Relatório completo de ensalamento</h1>
       <p>Todas as aulas de todos os dias. Uso interno da coordenação.</p>
+
+      <!-- BOTÕES DOS PDFs -->
+      <section class="cartao acoes">
+        <a class="botao-pdf" href="{{ url_for('relatorio_pdf_semanal') }}">
+          Baixar PDF semanal
+        </a>
+
+        <form
+          class="form-diario"
+          method="get"
+          action="{{ url_for('relatorio_pdf_diario') }}"
+        >
+          <select name="dia">
+            {% for d in dias %}
+            <option value="{{ d }}">{{ d }}</option>
+            {% endfor %}
+          </select>
+          <button type="submit">Baixar PDF diário</button>
+        </form>
+      </section>
 
       <section class="cartao">
         <table>

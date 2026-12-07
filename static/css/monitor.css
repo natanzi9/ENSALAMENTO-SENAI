@@ -4,10 +4,10 @@ body {
     margin: 0;
     font-family: Arial, sans-serif;
     background: white;
-    color: #14233b;
+    color: #000;
 }
 
-/* ----- faixa azul de cima ----- */
+/* ----- faixa azul de cima (texto branco para dar leitura no azul) ----- */
 .topo {
     background: #0a4c9a;
     color: white;
@@ -31,24 +31,45 @@ table {
     width: calc(100% - 96px);
     border-collapse: collapse;
     font-size: 34px;
+    color: #000;
 }
 th {
     text-align: left;
     padding: 10px 12px;
     font-size: 22px;
-    color: #4a5a72;
+    color: #000;
     border-bottom: 3px solid #0a4c9a;
 }
 td {
     padding: 22px 12px;
     border-bottom: 1px solid #d9e1ec;
+    color: #000;
 }
 
 /* ----- etiqueta da sala ----- */
 .sala {
     background: #e3edfa;
-    color: #0a4c9a;
+    color: #000;
     font-weight: bold;
     padding: 6px 20px;
     border-radius: 8px;
+}
+
+/* ----- estados das aulas ----- */
+tr.agora td {
+    background: #e3edfa;
+    font-weight: bold;
+}
+tr.agora .sala {
+    background: white;
+}
+tr.encerrada td {
+    opacity: 0.5;
+}
+
+/* ----- mensagem quando não há aulas ----- */
+.vazio {
+    text-align: center;
+    color: #000;
+    padding: 48px 12px;
 }

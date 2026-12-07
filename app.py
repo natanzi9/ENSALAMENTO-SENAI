@@ -1,5 +1,17 @@
-from flask import Flask, render_template, request, redirect, url_for, flash
+from io import BytesIO
+from datetime import datetime
+
+from flask import Flask, render_template, request, redirect, url_for, flash, send_file
 import mysql.connector
+
+from reportlab.lib import colors
+from reportlab.lib.pagesizes import A4, landscape
+from reportlab.lib.styles import getSampleStyleSheet
+from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle
+from pypdf import PdfWriter, PdfReader
+from calendar import monthrange
+from datetime import date
+from xml.sax.saxutils import escape
 
 DIAS = ["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"]
 app = Flask(__name__)
@@ -402,12 +414,355 @@ def relatorio():
     lista_aulas = cursor.fetchall()
     cursor.close()
     con.close()
-    return render_template("relatorio.html", aulas=lista_aulas)
+    return render_template("relatorio.html", aulas=lista_aulas, dias=DIAS)
+
+def buscar_aulas_pdf():
+    con = banco()
+    cursor = con.cursor(dictionary=True)
+    cursor.execute("""
+        SELECT professores.nome AS professor,
+               cursos.nome      AS curso,
+               ucs.nome         AS materia,
+               salas.nome       AS sala,
+               aulas.dias,
+               LEFT(aulas.inicio, 5) AS inicio,
+               LEFT(aulas.fim, 5)    AS fim
+        FROM aulas
+        JOIN professores ON professores.id = aulas.professor_id
+        JOIN ucs         ON ucs.id         = aulas.uc_id
+        JOIN cursos      ON cursos.id      = ucs.curso_id
+        JOIN salas       ON salas.id       = aulas.sala_id
+        ORDER BY aulas.inicio
+    """)
+    aulas = cursor.fetchall()
+    cursor.close()
+    con.close()
+    return aulas
+
+
+def tabela_aulas(aulas, estilo):
+    """Monta a tabela de um dia (texto dentro de Paragraph para quebrar linha)."""
+    linhas = [["Horário", "Curso", "UC", "Professor", "Sala"]]
+    for a in aulas:
+        linhas.append([
+            f"{a['inicio']} às {a['fim']}",
+            Paragraph(a["curso"], estilo),
+            Paragraph(a["materia"], estilo),
+            Paragraph(a["professor"], estilo),
+            a["sala"],
+        ])
+
+    tabela = Table(linhas, colWidths=[90, 190, 190, 150, 80], repeatRows=1)
+    tabela.setStyle(TableStyle([
+        ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#0a4c9a")),
+        ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
+        ("FONTNAME", (0, 0), (-1, 0), "Helvetica-Bold"),
+        ("FONTSIZE", (0, 0), (-1, -1), 9),
+        ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+        ("GRID", (0, 0), (-1, -1), 0.5, colors.HexColor("#d9e1ec")),
+        ("ROWBACKGROUNDS", (0, 1), (-1, -1),
+         [colors.white, colors.HexColor("#f3f6fa")]),
+    ]))
+    return tabela
+
+
+def enviar_pdf(elementos, nome_arquivo):
+    buffer = BytesIO()
+    doc = SimpleDocTemplate(buffer, pagesize=landscape(A4),
+                            leftMargin=30, rightMargin=30,
+                            topMargin=30, bottomMargin=30)
+    doc.build(elementos)
+    buffer.seek(0)
+    return send_file(buffer, mimetype="application/pdf",
+                     as_attachment=True, download_name=nome_arquivo)
+
+
+@app.route("/relatorio/pdf/semanal")
+def relatorio_pdf_semanal():
+    estilos = getSampleStyleSheet()
+    celula = estilos["BodyText"]
+    celula.fontSize = 9
+    celula.leading = 11
+
+    aulas = buscar_aulas_pdf()
+    agora = datetime.now().strftime("%d/%m/%Y %H:%M")
+
+    elementos = [
+        Paragraph("SENAI - Relatório semanal de ensalamento", estilos["Title"]),
+        Paragraph(f"Gerado em {agora}", estilos["Normal"]),
+        Spacer(1, 12),
+    ]
+
+    for dia in DIAS:
+        aulas_do_dia = [a for a in aulas if dia in a["dias"].split(", ")]
+        elementos.append(Paragraph(dia, estilos["Heading2"]))
+        if aulas_do_dia:
+            elementos.append(tabela_aulas(aulas_do_dia, celula))
+        else:
+            elementos.append(Paragraph("Nenhuma aula neste dia.", estilos["Normal"]))
+        elementos.append(Spacer(1, 12))
+
+    return enviar_pdf(elementos, "relatorio_semanal.pdf")
+
+
+@app.route("/relatorio/pdf/diario")
+def relatorio_pdf_diario():
+    dia = request.args.get("dia", "")
+    if dia not in DIAS:
+        # sem dia escolhido: usa hoje (domingo cai em "Seg")
+        hoje = datetime.now().weekday()
+        dia = DIAS[hoje] if hoje < len(DIAS) else DIAS[0]
+
+    estilos = getSampleStyleSheet()
+    celula = estilos["BodyText"]
+    celula.fontSize = 9
+    celula.leading = 11
+
+    aulas = [a for a in buscar_aulas_pdf() if dia in a["dias"].split(", ")]
+    agora = datetime.now().strftime("%d/%m/%Y %H:%M")
+
+    elementos = [
+        Paragraph(f"SENAI - Relatório diário de ensalamento ({dia})", estilos["Title"]),
+        Paragraph(f"Gerado em {agora}", estilos["Normal"]),
+        Spacer(1, 12),
+    ]
+
+    if aulas:
+        elementos.append(tabela_aulas(aulas, celula))
+    else:
+        elementos.append(Paragraph("Nenhuma aula neste dia.", estilos["Normal"]))
+
+    return enviar_pdf(elementos, f"relatorio_diario_{dia}.pdf")
+
+@app.route("/horarios")
+def horario_professores():
+    dia = request.args.get("dia", "")
+
+    con = banco()
+    cursor = con.cursor(dictionary=True)
+
+    cursor.execute("SELECT id, nome, categoria FROM professores ORDER BY nome")
+    lista_professores = cursor.fetchall()
+
+    cursor.execute("""
+        SELECT aulas.professor_id, ucs.nome AS materia, cursos.nome AS curso,
+               cursos.turno, salas.nome AS sala, aulas.dias,
+               LEFT(aulas.inicio, 5) AS inicio, LEFT(aulas.fim, 5) AS fim
+        FROM aulas
+        JOIN ucs    ON ucs.id    = aulas.uc_id
+        JOIN cursos ON cursos.id = ucs.curso_id
+        JOIN salas  ON salas.id  = aulas.sala_id
+        ORDER BY aulas.inicio
+    """)
+    todas_aulas = cursor.fetchall()
+
+    cursor.close()
+    con.close()
+
+    for prof in lista_professores:
+        aulas = [a for a in todas_aulas if a["professor_id"] == prof["id"]]
+        if dia in DIAS:
+            aulas = [a for a in aulas if dia in a["dias"].split(", ")]
+        prof["aulas"] = aulas
+
+    return render_template("horarios.html",
+                           professores=lista_professores, dias=DIAS, dia=dia)
+
+def estilo_celula():
+    estilos = getSampleStyleSheet()
+    celula = estilos["BodyText"]
+    celula.fontSize = 9
+    celula.leading = 11
+    return estilos, celula
+
+
+def buscar_aulas_professores(professor_id=None):
+    """Retorna lista de professores, cada um com a chave 'aulas'."""
+    con = banco()
+    cursor = con.cursor(dictionary=True)
+
+    if professor_id:
+        cursor.execute(
+            "SELECT id, nome, categoria FROM professores WHERE id = %s",
+            (professor_id,))
+    else:
+        cursor.execute("SELECT id, nome, categoria FROM professores ORDER BY nome")
+    professores = cursor.fetchall()
+
+    cursor.execute("""
+        SELECT aulas.professor_id, ucs.nome AS materia, cursos.nome AS curso,
+               cursos.turno, salas.nome AS sala, aulas.dias,
+               LEFT(aulas.inicio, 5) AS inicio, LEFT(aulas.fim, 5) AS fim
+        FROM aulas
+        JOIN ucs    ON ucs.id    = aulas.uc_id
+        JOIN cursos ON cursos.id = ucs.curso_id
+        JOIN salas  ON salas.id  = aulas.sala_id
+        ORDER BY aulas.inicio
+    """)
+    todas = cursor.fetchall()
+    cursor.close()
+    con.close()
+
+    for prof in professores:
+        prof["aulas"] = [a for a in todas if a["professor_id"] == prof["id"]]
+    return professores
+
+
+def tabela_pdf(cabecalho, linhas, larguras):
+    tabela = Table([cabecalho] + linhas, colWidths=larguras, repeatRows=1)
+    tabela.setStyle(TableStyle([
+        ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#0a4c9a")),
+        ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
+        ("FONTNAME", (0, 0), (-1, 0), "Helvetica-Bold"),
+        ("FONTSIZE", (0, 0), (-1, -1), 9),
+        ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+        ("GRID", (0, 0), (-1, -1), 0.5, colors.HexColor("#d9e1ec")),
+        ("ROWBACKGROUNDS", (0, 1), (-1, -1),
+         [colors.white, colors.HexColor("#f3f6fa")]),
+    ]))
+    return tabela
+
+
+def nome_arquivo(texto):
+    return "".join(c if c.isalnum() else "_" for c in texto)
+
+
+@app.route("/horario-professores/pdf/professor")
+def horario_pdf_professor():
+    professor_id = request.args.get("professor_id", "")
+    if not professor_id:
+        return "Escolha um professor.", 400
+
+    professores = buscar_aulas_professores(professor_id)
+    if not professores:
+        return "Professor não encontrado.", 404
+    prof = professores[0]
+
+    estilos, celula = estilo_celula()
+    agora = datetime.now().strftime("%d/%m/%Y %H:%M")
+
+    elementos = [
+        Paragraph(f"SENAI - Horário do professor: {escape(prof['nome'])}",
+                  estilos["Title"]),
+        Paragraph(f"Categoria: {escape(prof['categoria'] or '-')} | "
+                  f"Gerado em {agora}", estilos["Normal"]),
+        Spacer(1, 12),
+    ]
+
+    if prof["aulas"]:
+        linhas = [[
+            a["dias"],
+            f"{a['inicio']} às {a['fim']}",
+            Paragraph(escape(a["materia"]), celula),
+            Paragraph(escape(a["curso"]), celula),
+            a["turno"],
+            a["sala"],
+        ] for a in prof["aulas"]]
+        elementos.append(tabela_pdf(
+            ["Dias", "Horário", "UC", "Curso", "Turno", "Sala"],
+            linhas, [90, 90, 200, 200, 70, 90]))
+    else:
+        elementos.append(Paragraph("Nenhuma aula cadastrada.", estilos["Normal"]))
+
+    return enviar_pdf(elementos, f"horario_{nome_arquivo(prof['nome'])}.pdf")
+
+
+@app.route("/horario-professores/pdf/mensal")
+def horario_pdf_mensal():
+    professor_id = request.args.get("professor_id", "")
+    mes = request.args.get("mes", "")
+
+    # mes vem como "2026-12"; se vier errado, usa o mês atual
+    try:
+        ano, numero_mes = (int(x) for x in mes.split("-"))
+        date(ano, numero_mes, 1)
+    except ValueError:
+        hoje = datetime.now()
+        ano, numero_mes = hoje.year, hoje.month
+
+    professores = buscar_aulas_professores(professor_id or None)
+    if not professores:
+        return "Professor não encontrado.", 404
+
+    estilos, celula = estilo_celula()
+    agora = datetime.now().strftime("%d/%m/%Y %H:%M")
+    ultimo_dia = monthrange(ano, numero_mes)[1]
+
+    titulo = "Todos os professores" if len(professores) > 1 else professores[0]["nome"]
+    elementos = [
+        Paragraph(f"SENAI - Horário mensal {numero_mes:02d}/{ano}", estilos["Title"]),
+        Paragraph(f"{escape(titulo)} | Gerado em {agora}", estilos["Normal"]),
+        Spacer(1, 12),
+    ]
+
+    for prof in professores:
+        elementos.append(Paragraph(
+            f"{escape(prof['nome'])} ({escape(prof['categoria'] or '-')})",
+            estilos["Heading2"]))
+
+        linhas = []
+        for numero_dia in range(1, ultimo_dia + 1):
+            indice = date(ano, numero_mes, numero_dia).weekday()  # 0 = Seg
+            if indice >= len(DIAS):
+                continue  # domingo
+            sigla = DIAS[indice]
+            for a in prof["aulas"]:
+                if sigla in a["dias"].split(", "):
+                    linhas.append([
+                        f"{numero_dia:02d}/{numero_mes:02d}/{ano}",
+                        sigla,
+                        f"{a['inicio']} às {a['fim']}",
+                        Paragraph(escape(a["materia"]), celula),
+                        Paragraph(escape(a["curso"]), celula),
+                        a["turno"],
+                        a["sala"],
+                    ])
+
+        if linhas:
+            elementos.append(tabela_pdf(
+                ["Data", "Dia", "Horário", "UC", "Curso", "Turno", "Sala"],
+                linhas, [70, 40, 90, 190, 190, 70, 90]))
+        else:
+            elementos.append(Paragraph("Nenhuma aula neste mês.", estilos["Normal"]))
+        elementos.append(Spacer(1, 14))
+
+    arquivo = f"horario_mensal_{ano}-{numero_mes:02d}"
+    if len(professores) == 1:
+        arquivo += f"_{nome_arquivo(professores[0]['nome'])}"
+    return enviar_pdf(elementos, arquivo + ".pdf")
+
+NOMES_DIAS = ["Segunda-feira", "Terça-feira", "Quarta-feira",
+              "Quinta-feira", "Sexta-feira", "Sábado", "Domingo"]
 
 
 @app.route("/monitor")
 def monitor():
-    return render_template("monitor.html")
+    agora = datetime.now()
+    indice = agora.weekday()  # 0 = Seg ... 6 = Dom
+    dia = DIAS[indice] if indice < len(DIAS) else None
+
+    aulas = []
+    if dia:
+        con = banco()
+        cursor = con.cursor(dictionary=True)
+        cursor.execute("""
+            SELECT cursos.nome AS curso, ucs.nome AS materia, salas.nome AS sala,
+                   aulas.dias,
+                   LEFT(aulas.inicio, 5) AS inicio, LEFT(aulas.fim, 5) AS fim
+            FROM aulas
+            JOIN ucs    ON ucs.id    = aulas.uc_id
+            JOIN cursos ON cursos.id = ucs.curso_id
+            JOIN salas  ON salas.id  = aulas.sala_id
+            ORDER BY aulas.inicio, salas.nome
+        """)
+        aulas = [a for a in cursor.fetchall() if dia in a["dias"].split(", ")]
+        cursor.close()
+        con.close()
+
+    return render_template("monitor.html", aulas=aulas,
+                           dia_nome=NOMES_DIAS[indice],
+                           data=agora.strftime("%d/%m/%Y"),
+                           hora=agora.strftime("%H:%M"))
 
 
 if __name__ == "__main__":

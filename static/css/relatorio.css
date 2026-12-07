@@ -59,3 +59,36 @@ th {
     background: #f3f6fa;
     color: #4a5a72;
 }
+/* ----- botões de PDF ----- */
+.acoes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+    align-items: center;
+}
+.botao-pdf,
+.form-diario button {
+    background: #0a4c9a;
+    color: white;
+    border: 0;
+    border-radius: 6px;
+    padding: 12px 20px;
+    font-size: 15px;
+    font-weight: bold;
+    cursor: pointer;
+    text-decoration: none;
+}
+.botao-pdf:hover,
+.form-diario button:hover {
+    background: #083b78;
+}
+.form-diario {
+    display: flex;
+    gap: 8px;
+}
+.form-diario select {
+    padding: 10px;
+    font-size: 15px;
+    border: 1px solid #d9e1ec;
+    border-radius: 6px;
+}

@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Horário dos professores - Ensalamento SENAI</title>
+    <link
+      rel="stylesheet"
+      href="{{ url_for('static', filename='css/horarios.css') }}"
+    />
+  </head>
+
+  <body>
+    <header class="topo">
+      <strong>SENAI</strong> Ensalamento
+      <nav>
+        <a href="{{ url_for('home') }}">Home</a>
+        <a href="{{ url_for('horario_professores') }}" class="ativo"
+          >Horário dos professores</a
+        >
+        <a href="{{ url_for('login') }}">Sair</a>
+      </nav>
+    </header>
+
+    <main>
+      <h1>Horário dos professores</h1>
+      <p>
+        Veja os dias, horários, UCs e turno de cada professor. Filtre por dia da
+        semana.
+      </p>
+
+      <div class="filtros">
+        <a
+          class="filtro {% if not dia %}marcado{% endif %}"
+          href="{{ url_for('horario_professores') }}"
+          >Todos</a
+        >
+        {% for d in dias %}
+        <a
+          class="filtro {% if dia == d %}marcado{% endif %}"
+          href="{{ url_for('horario_professores', dia=d) }}"
+          >{{ d }}</a
+        >
+        {% endfor %}
+      </div>
+      <section class="cartao acoes">
+        <form
+          class="form-pdf"
+          method="get"
+          action="{{ url_for('horario_pdf_professor') }}"
+        >
+          <select name="professor_id" required>
+            <option value="">Escolha o professor</option>
+            {% for prof in professores %}
+            <option value="{{ prof.id }}">{{ prof.nome }}</option>
+            {% endfor %}
+          </select>
+          <button type="submit">PDF do professor</button>
+        </form>
+
+        <form
+          class="form-pdf"
+          method="get"
+          action="{{ url_for('horario_pdf_mensal') }}"
+        >
+          <select name="professor_id">
+            <option value="">Todos os professores</option>
+            {% for prof in professores %}
+            <option value="{{ prof.id }}">{{ prof.nome }}</option>
+            {% endfor %}
+          </select>
+          <input type="month" name="mes" required />
+          <button type="submit">PDF mensal</button>
+        </form>
+      </section>
+      {% for prof in professores %}
+      <section class="cartao">
+        <h2 class="prof-titulo">
+          {{ prof.nome }}
+          <span class="categoria">{{ prof.categoria or "-" }}</span>
+        </h2>
+
+        {% if prof.aulas %}
+        <table>
+          <tr>
+            <th>Dias</th>
+            <th>Horário</th>
+            <th>UC</th>
+            <th>Curso</th>
+            <th>Turno</th>
+            <th>Sala</th>
+          </tr>
+          {% for aula in prof.aulas %}
+          <tr>
+            <td>{{ aula.dias }}</td>
+            <td>{{ aula.inicio }} às {{ aula.fim }}</td>
+            <td>{{ aula.materia }}</td>
+            <td>{{ aula.curso }}</td>
+            <td>{{ aula.turno }}</td>
+            <td>{{ aula.sala }}</td>
+          </tr>
+          {% endfor %}
+        </table>
+        {% elif dia %}
+        <p class="livre">Sem aulas na {{ dia }}.</p>
+        {% else %}
+        <p class="livre">Nenhuma aula cadastrada para este professor.</p>
+        {% endif %}
+      </section>
+      {% else %}
+      <section class="cartao">
+        <p class="livre">Nenhum professor cadastrado.</p>
+      </section>
+      {% endfor %}
+    </main>
+  </body>
+</html>
