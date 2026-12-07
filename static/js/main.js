@@ -2,6 +2,7 @@ document.addEventListener("DOMContentLoaded", () => {
   const cursoSelect = document.getElementById("cursoSelect");
   const professorSelect = document.getElementById("professorSelect");
   const opcoesUc = document.querySelectorAll(".uc-opcao");
+  const avisoSemUcs = document.getElementById("semUcs");
   const form = document.getElementById("formAssociarUcs");
 
   if (!cursoSelect || !professorSelect) {
@@ -12,7 +13,7 @@ document.addEventListener("DOMContentLoaded", () => {
   function atualizar() {
     const cursoId = cursoSelect.value;
 
-    // Mostra professores vinculados ao curso escolhido.
+    // Mostra só os professores vinculados ao curso escolhido.
     Array.from(professorSelect.options).forEach((opcao) => {
       if (!opcao.value) return;
 
@@ -20,12 +21,15 @@ document.addEventListener("DOMContentLoaded", () => {
         .split(",")
         .map((id) => id.trim());
 
-      opcao.hidden = !cursoId || !cursosDoProfessor.includes(cursoId);
+      const mostrar = cursoId !== "" && cursosDoProfessor.includes(cursoId);
+      opcao.hidden = !mostrar;
+      opcao.disabled = !mostrar; // garante o filtro também no Safari
     });
 
     professorSelect.value = "";
 
-    // Mostra somente as UCs do curso escolhido.
+    // Mostra só as UCs do curso escolhido.
+    let quantasUcs = 0;
     opcoesUc.forEach((opcao) => {
       const pertenceAoCurso =
         cursoId !== "" && opcao.dataset.cursoId === cursoId;
@@ -36,11 +40,19 @@ document.addEventListener("DOMContentLoaded", () => {
         "important"
       );
 
-      if (!pertenceAoCurso) {
+      if (pertenceAoCurso) {
+        quantasUcs++;
+      } else {
         const checkbox = opcao.querySelector('input[type="checkbox"]');
         if (checkbox) checkbox.checked = false;
       }
     });
+
+    // Se o curso não tem nenhuma UC cadastrada, avisa na tela.
+    if (avisoSemUcs) {
+      avisoSemUcs.style.display =
+        cursoId !== "" && quantasUcs === 0 ? "block" : "none";
+    }
   }
 
   cursoSelect.addEventListener("change", atualizar);
@@ -54,9 +66,8 @@ document.addEventListener("DOMContentLoaded", () => {
         return;
       }
 
-      const marcouUc = Array.from(
-        form.querySelectorAll('input[name="uc_ids"]:checked')
-      ).length > 0;
+      const marcouUc =
+        form.querySelectorAll('input[name="uc_ids"]:checked').length > 0;
 
       if (!marcouUc) {
         event.preventDefault();

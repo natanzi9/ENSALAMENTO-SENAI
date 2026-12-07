@@ -117,3 +117,21 @@ th {
     color: #4a5a72;
     font-weight: normal;
 }
+/* ----- lista de UCs com caixinhas ----- */
+#listaUcs {
+    max-height: 220px;
+    overflow-y: auto;
+    border: 1px solid #d9e1ec;
+    border-radius: 6px;
+    padding: 10px;
+    margin-bottom: 16px;
+}
+.uc-opcao {
+    font-weight: normal;
+    margin: 6px 0;
+}
+.uc-opcao input[type="checkbox"] {
+    display: inline-block;
+    width: auto;
+    margin: 0 8px 0 0;
+}
