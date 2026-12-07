@@ -1,0 +1,102 @@
+/* ensalamento.css - estilos só da página de visualizar ensalamento */
+
+body {
+    margin: 0;
+    font-family: Arial, sans-serif;
+    background: #f3f6fa;
+    color: #14233b;
+}
+
+/* ----- barra de cima ----- */
+.topo {
+    background: #0a4c9a;
+    color: white;
+    padding: 16px 32px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+.topo nav {
+    margin-left: auto;
+    display: flex;
+    gap: 20px;
+}
+.topo a {
+    color: white;
+    text-decoration: none;
+}
+.topo a:hover,
+.topo a.ativo {
+    text-decoration: underline;
+}
+
+main {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 24px 32px;
+}
+
+/* ----- botões de filtro por dia ----- */
+.filtros {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 12px 0 24px;
+}
+.filtro {
+    padding: 8px 16px;
+    border: 1px solid #d9e1ec;
+    border-radius: 6px;
+    background: white;
+    color: #14233b;
+    text-decoration: none;
+    font-size: 14px;
+    font-weight: bold;
+}
+.filtro:hover {
+    border-color: #0a4c9a;
+}
+.filtro.marcado {
+    background: #0a4c9a;
+    border-color: #0a4c9a;
+    color: white;
+}
+
+/* ----- caixas brancas (uma por sala) ----- */
+.cartao {
+    background: white;
+    border: 1px solid #d9e1ec;
+    border-radius: 8px;
+    padding: 20px;
+    margin-bottom: 20px;
+}
+.sala-titulo {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin: 0 0 12px;
+}
+.capacidade {
+    font-size: 14px;
+    font-weight: normal;
+    color: #4a5a72;
+}
+.livre {
+    margin: 0;
+    color: #4a5a72;
+}
+
+/* ----- tabela ----- */
+table {
+    width: 100%;
+    border-collapse: collapse;
+}
+th, td {
+    text-align: left;
+    padding: 10px;
+    border-bottom: 1px solid #d9e1ec;
+}
+th {
+    background: #f3f6fa;
+    color: #4a5a72;
+}

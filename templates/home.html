@@ -1,49 +1,52 @@
 <!doctype html>
 <html lang="pt-BR">
-<head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Início - Ensalamento SENAI</title>
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/home.css') }}">
-</head>
+    <link
+      rel="stylesheet"
+      href="{{ url_for('static', filename='css/home.css') }}"
+    />
+  </head>
 
-<body>
+  <body>
     <header class="topo">
-        <strong>SENAI</strong> Ensalamento
-        <nav>
-            <a href="{{ url_for('login') }}">Sair</a>
-        </nav>
+      <strong>SENAI</strong> Ensalamento
+      <nav>
+        <a href="{{ url_for('login') }}">Sair</a>
+      </nav>
     </header>
 
     <main>
-        <h1>Início</h1>
-        <p>O que você quer fazer?</p>
+      <h1>Início</h1>
+      <p>O que você quer fazer?</p>
 
-        <div class="cartoes">
-            <a class="cartao-home" href="{{ url_for('cursos') }}">
-                <span class="numero">1</span>
-                <h2>Cursos e UCs</h2>
-                <p>Cadastre cursos, UCs, professores, salas e horários.</p>
-            </a>
+      <div class="cartoes">
+        <a class="cartao-home" href="{{ url_for('cursos') }}">
+          <span class="numero">1</span>
+          <h2>Cursos e UCs</h2>
+          <p>Cadastre cursos, UCs, professores, salas e horários.</p>
+        </a>
 
-            <a class="cartao-home" href="/ensalamento">
-                <span class="numero">2</span>
-                <h2>Visualizar ensalamento</h2>
-                <p>Veja qual professor fica em qual sala.</p>
-            </a>
+        <a class="cartao-home" href="{{ url_for('ensalamento') }}">
+          <span class="numero">2</span>
+          <h2>Visualizar ensalamento</h2>
+          <p>Veja qual professor fica em qual sala.</p>
+        </a>
 
-            <a class="cartao-home" href="/horario-professores">
-                <span class="numero">3</span>
-                <h2>Horário dos professores</h2>
-                <p>Veja os dias e horários de cada professor.</p>
-            </a>
+        <a class="cartao-home" href="/horario-professores">
+          <span class="numero">3</span>
+          <h2>Horário dos professores</h2>
+          <p>Veja os dias e horários de cada professor.</p>
+        </a>
 
-            <a class="cartao-home" href="{{ url_for('relatorio') }}">
-                <span class="numero">4</span>
-                <h2>Relatórios</h2>
-                <p>Relatórios completos para a coordenação.</p>
-            </a>
-        </div>
+        <a class="cartao-home" href="{{ url_for('relatorio') }}">
+          <span class="numero">4</span>
+          <h2>Relatórios</h2>
+          <p>Relatórios completos para a coordenação.</p>
+        </a>
+      </div>
     </main>
-</body>
+  </body>
 </html>

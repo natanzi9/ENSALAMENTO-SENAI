@@ -1,8 +1,9 @@
-from flask import Flask, render_template, request, redirect, url_for
+from flask import Flask, render_template, request, redirect, url_for, flash
 import mysql.connector
 
 DIAS = ["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"]
 app = Flask(__name__)
+app.secret_key = "ensalamento-senai"
 
 def banco():
     return mysql.connector.connect(
@@ -291,20 +292,93 @@ def nova_sala():
 @app.route("/aulas/nova", methods=["POST"])
 def nova_aula():
     dias_marcados = request.form.getlist("dias")  # vários checkboxes
-    if dias_marcados:  # só salva se marcou pelo menos um dia
-        con = banco()
-        cursor = con.cursor()
-        cursor.execute(
-            "INSERT INTO aulas (professor_id, uc_id, sala_id, dias, inicio, fim) "
-            "VALUES (%s, %s, %s, %s, %s, %s)",
-            (request.form["professor_id"], request.form["uc_id"],
-             request.form["sala_id"], ", ".join(dias_marcados),
-             request.form["inicio"], request.form["fim"]))
-        con.commit()
-        cursor.close()
-        con.close()
+    sala_id = request.form["sala_id"]
+    inicio = request.form["inicio"]
+    fim = request.form["fim"]
+
+    if not dias_marcados:
+        flash("Marque pelo menos um dia da semana.")
+        return redirect(url_for("salas"))
+
+    if fim <= inicio:
+        flash("O horário de fim precisa ser depois do início.")
+        return redirect(url_for("salas"))
+
+    con = banco()
+    cursor = con.cursor(dictionary=True)
+
+    # Aulas que já usam essa sala
+    cursor.execute("""
+        SELECT salas.nome AS sala, aulas.dias,
+               LEFT(aulas.inicio, 5) AS inicio, LEFT(aulas.fim, 5) AS fim,
+               ucs.nome AS materia, professores.nome AS professor
+        FROM aulas
+        JOIN salas       ON salas.id       = aulas.sala_id
+        JOIN ucs         ON ucs.id         = aulas.uc_id
+        JOIN professores ON professores.id = aulas.professor_id
+        WHERE aulas.sala_id = %s
+    """, (sala_id,))
+
+    for aula in cursor.fetchall():
+        # dias que as duas aulas têm em comum
+        dias_em_comum = [d for d in DIAS
+                         if d in dias_marcados and d in aula["dias"].split(", ")]
+        # os horários se cruzam?
+        horario_bate = inicio < aula["fim"] and aula["inicio"] < fim
+
+        if dias_em_comum and horario_bate:
+            cursor.close()
+            con.close()
+            flash(f"A sala {aula['sala']} já está reservada em "
+                  f"{', '.join(dias_em_comum)} das {aula['inicio']} às {aula['fim']} "
+                  f"({aula['materia']} - prof. {aula['professor']}).")
+            return redirect(url_for("salas"))
+
+    # Sem conflito: salva a aula
+    cursor.execute(
+        "INSERT INTO aulas (professor_id, uc_id, sala_id, dias, inicio, fim) "
+        "VALUES (%s, %s, %s, %s, %s, %s)",
+        (request.form["professor_id"], request.form["uc_id"],
+         sala_id, ", ".join(dias_marcados), inicio, fim))
+    con.commit()
+    cursor.close()
+    con.close()
     return redirect(url_for("salas"))
 
+@app.route("/ensalamento")
+def ensalamento():
+    dia = request.args.get("dia", "")
+
+    con = banco()
+    cursor = con.cursor(dictionary=True)
+
+    cursor.execute("SELECT id, nome, capacidade FROM salas ORDER BY nome")
+    lista_salas = cursor.fetchall()
+
+    cursor.execute("""
+        SELECT aulas.sala_id, cursos.nome AS curso, ucs.nome AS materia,
+               professores.nome AS professor, aulas.dias,
+               LEFT(aulas.inicio, 5) AS inicio, LEFT(aulas.fim, 5) AS fim
+        FROM aulas
+        JOIN ucs         ON ucs.id         = aulas.uc_id
+        JOIN cursos      ON cursos.id      = ucs.curso_id
+        JOIN professores ON professores.id = aulas.professor_id
+        ORDER BY aulas.inicio
+    """)
+    todas_aulas = cursor.fetchall()
+
+    cursor.close()
+    con.close()
+
+    # separa as aulas de cada sala (e filtra pelo dia, se escolhido)
+    for sala in lista_salas:
+        aulas = [a for a in todas_aulas if a["sala_id"] == sala["id"]]
+        if dia in DIAS:
+            aulas = [a for a in aulas if dia in a["dias"].split(", ")]
+        sala["aulas"] = aulas
+
+    return render_template("ensalamento.html", salas=lista_salas,
+                           dias=DIAS, dia=dia)
 
 @app.route("/relatorio")
 def relatorio():

@@ -24,7 +24,13 @@
 
     <main>
       <h1>Salas e horários</h1>
-
+      {% with mensagens = get_flashed_messages() %} {% if mensagens %}
+      <div class="aviso">
+        {% for mensagem in mensagens %}
+        <p>{{ mensagem }}</p>
+        {% endfor %}
+      </div>
+      {% endif %} {% endwith %}
       <div class="colunas">
         <section class="cartao">
           <h2>Nova sala</h2>
