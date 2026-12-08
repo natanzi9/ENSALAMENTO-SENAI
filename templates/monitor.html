@@ -3,6 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <!-- recarrega sozinha a cada 60 segundos (atualiza hora e aulas) -->
     <meta http-equiv="refresh" content="60" />
     <title>Aulas de hoje - SENAI</title>
     <link
@@ -14,8 +15,8 @@
     <header class="topo">
       <div><strong>SENAI</strong> Aulas de hoje</div>
       <div class="data">
-        <strong id="relogio">{{ hora }}</strong><br />
-        <span id="dataAtual">{{ dia_nome }}, {{ data }}</span>
+        <strong>{{ hora }}</strong><br />
+        {{ dia_nome }}, {{ data }}
       </div>
     </header>
 
@@ -28,7 +29,7 @@
       </tr>
 
       {% for aula in aulas %}
-      <tr data-inicio="{{ aula.inicio }}" data-fim="{{ aula.fim }}">
+      <tr>
         <td>{{ aula.inicio }} às {{ aula.fim }}</td>
         <td>{{ aula.curso }}</td>
         <td>{{ aula.materia }}</td>
@@ -36,11 +37,9 @@
       </tr>
       {% else %}
       <tr>
-        <td colspan="4" class="vazio">Sem aulas hoje.</td>
+        <td colspan="4">Nenhuma aula hoje.</td>
       </tr>
       {% endfor %}
     </table>
-
-    <script src="{{ url_for('static', filename='js/monitor.js') }}"></script>
   </body>
 </html>

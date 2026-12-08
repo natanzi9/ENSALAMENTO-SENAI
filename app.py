@@ -536,6 +536,7 @@ def nova_aula():
     cursor.close()
     con.close()
 
+    flash("Aula cadastrada com sucesso.", "ok")
     return redirect(url_for("salas"))
 
 
@@ -644,9 +645,9 @@ def tabela_aulas(aulas, estilo):
     for a in aulas:
         linhas.append([
             f"{a['inicio']} às {a['fim']}",
-            Paragraph(a["curso"], estilo),
-            Paragraph(a["materia"], estilo),
-            Paragraph(a["professor"], estilo),
+            Paragraph(escape(a["curso"]), estilo),
+            Paragraph(escape(a["materia"]), estilo),
+            Paragraph(escape(a["professor"]), estilo),
             a["sala"],
         ])
 
