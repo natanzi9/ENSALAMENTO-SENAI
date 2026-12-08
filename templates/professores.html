@@ -9,8 +9,6 @@
       rel="stylesheet"
       href="{{ url_for('static', filename='css/professores.css') }}"
     />
-    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
-
   </head>
 
   <body>
@@ -28,50 +26,72 @@
     <main>
       <h1>Professores</h1>
 
+      <!-- CADASTRO E EDIÇÃO DE PROFESSORES -->
       <section class="cartao">
-        <h2>Novo professor</h2>
+        <h2 id="tituloFormulario">Novo professor</h2>
 
         <form
           id="formProfessor"
           method="post"
           action="{{ url_for('novo_professor') }}"
+          data-editar-url="{{ url_for('editar_professor', professor_id=999999) }}"
+          data-novo-url="{{ url_for('novo_professor') }}"
         >
           <label>
             Nome do professor
-            <input type="text" name="nome" required />
+            <input id="profNome" type="text" name="nome" required />
           </label>
 
           <label>
             Categoria e horário
-            <select name="categoria" required>
-              {% for tipo in ['Mensalista', 'Horista', 'RPA'] %} {% for turno in
-              ['manhã/tarde', 'tarde/noite'] %}
-              <option value="{{ tipo }} - {{ turno }}">
-                {{ tipo }} — {{ turno }}
-              </option>
-              {% endfor %} {% endfor %}
+            <select id="profCategoria" name="categoria" required>
+              {% for tipo in ['Mensalista', 'Horista', 'RPA'] %}
+                {% for turno in ['manhã/tarde', 'tarde/noite'] %}
+                  <option value="{{ tipo }} - {{ turno }}">
+                    {{ tipo }} — {{ turno }}
+                  </option>
+                {% endfor %}
+              {% endfor %}
             </select>
           </label>
 
           <p style="font-weight: bold; font-size: 14px; margin: 0 0 6px">
             Cursos em que o professor atua (marque um ou mais)
           </p>
+
           <div class="lista-cursos">
             {% for curso in cursos %}
-            <label class="curso-item">
-              <input type="checkbox" name="curso_ids" value="{{ curso.id }}" />
-              {{ curso.nome }}
-            </label>
+              <label class="curso-item">
+                <input
+                  type="checkbox"
+                  name="curso_ids"
+                  value="{{ curso.id }}"
+                />
+                {{ curso.nome }}
+              </label>
             {% else %}
-            <span class="sem-cursos">
-              Nenhum curso cadastrado. Cadastre em "Cursos e UCs".
-            </span>
+              <span class="sem-cursos">
+                Nenhum curso cadastrado. Cadastre em "Cursos e UCs".
+              </span>
             {% endfor %}
           </div>
 
-          <button type="submit">Salvar professor</button>
+          <button id="botaoProfessor" type="submit">
+            Salvar professor
+          </button>
+
+          <button
+            id="botaoCancelar"
+            type="button"
+            onclick="cancelarEdicao()"
+            style="display: none"
+          >
+            Cancelar edição
+          </button>
         </form>
       </section>
+
+      <!-- ASSOCIAÇÃO DE PROFESSORES ÀS UCS -->
       <section class="cartao">
         <h2>Relacionar professor às UCs</h2>
 
@@ -84,8 +104,9 @@
             Curso
             <select id="cursoSelect" name="curso_id" required>
               <option value="">Selecione um curso</option>
+
               {% for curso in cursos %}
-              <option value="{{ curso.id }}">{{ curso.nome }}</option>
+                <option value="{{ curso.id }}">{{ curso.nome }}</option>
               {% endfor %}
             </select>
           </label>
@@ -96,12 +117,12 @@
               <option value="">Selecione um curso primeiro</option>
 
               {% for professor in professores_vinculo %}
-              <option
-                value="{{ professor.id }}"
-                data-curso-ids="{{ professor.curso_ids or '' }}"
-              >
-                {{ professor.nome }}
-              </option>
+                <option
+                  value="{{ professor.id }}"
+                  data-curso-ids="{{ professor.curso_ids or '' }}"
+                >
+                  {{ professor.nome }}
+                </option>
               {% endfor %}
             </select>
           </label>
@@ -110,19 +131,19 @@
 
           <div id="listaUcs">
             {% for uc in ucs %}
-            <label
-              class="uc-opcao"
-              data-curso-id="{{ uc.curso_id }}"
-              style="display: none"
-            >
-              <input
-                type="checkbox"
-                name="uc_ids"
-                value="{{ uc.id }}"
+              <label
+                class="uc-opcao"
                 data-curso-id="{{ uc.curso_id }}"
-              />
-              {{ uc.nome }}
-            </label>
+                style="display: none"
+              >
+                <input
+                  type="checkbox"
+                  name="uc_ids"
+                  value="{{ uc.id }}"
+                  data-curso-id="{{ uc.curso_id }}"
+                />
+                {{ uc.nome }}
+              </label>
             {% endfor %}
 
             <p id="semUcs" style="display: none">
@@ -133,6 +154,8 @@
           <button type="submit">Salvar UCs</button>
         </form>
       </section>
+
+      <!-- LISTA DE PROFESSORES -->
       <section class="cartao">
         <h2>Professores cadastrados</h2>
 
@@ -143,21 +166,45 @@
               <th>Cursos</th>
               <th>Categoria</th>
               <th>UCs que ministra</th>
+              <th>Ações</th>
             </tr>
           </thead>
 
           <tbody>
             {% for professor in professores %}
-            <tr>
-              <td>{{ professor.nome }}</td>
-              <td>{{ professor.cursos or "-" }}</td>
-              <td>{{ professor.categoria or "-" }}</td>
-              <td>{{ professor.ucs or "-" }}</td>
-            </tr>
+              <tr>
+                <td>{{ professor.nome }}</td>
+                <td>{{ professor.cursos or "-" }}</td>
+                <td>{{ professor.categoria or "-" }}</td>
+                <td>{{ professor.ucs or "-" }}</td>
+
+                <td>
+                  <button
+                    type="button"
+                    onclick='editarProfessor(
+                      {{ professor.id }},
+                      {{ professor.nome | tojson }},
+                      {{ professor.categoria | tojson }},
+                      {{ (professor.curso_ids or "") | tojson }}
+                    )'
+                  >
+                    Editar
+                  </button>
+
+                  <form
+                    method="post"
+                    action="{{ url_for('excluir_professor', professor_id=professor.id) }}"
+                    style="display: inline"
+                    onsubmit="return confirm('Tem certeza que deseja excluir este professor?')"
+                  >
+                    <button type="submit" class="excluir">Excluir</button>
+                  </form>
+                </td>
+              </tr>
             {% else %}
-            <tr>
-              <td colspan="4">Nenhum professor cadastrado.</td>
-            </tr>
+              <tr>
+                <td colspan="5">Nenhum professor cadastrado.</td>
+              </tr>
             {% endfor %}
           </tbody>
         </table>

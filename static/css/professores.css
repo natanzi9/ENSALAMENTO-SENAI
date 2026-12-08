@@ -135,3 +135,5 @@ th {
     width: auto;
     margin: 0 8px 0 0;
 }
+button.excluir { background: #dc3545; }
+button.excluir:hover { background: #b02a37; }

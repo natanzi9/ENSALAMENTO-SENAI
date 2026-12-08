@@ -1,3 +1,4 @@
+
 <!doctype html>
 <html lang="pt-BR">
 
@@ -24,8 +25,11 @@
     <h1>Cursos e UCs</h1>
 
     <div class="colunas">
+
+      <!-- CADASTRO DE CURSOS -->
       <section class="cartao">
         <h2>Novo curso</h2>
+
         <form method="post" action="{{ url_for('novo_curso') }}">
           <label>Nome do curso
             <input type="text" name="nome" required />
@@ -54,51 +58,117 @@
             </select>
           </label>
 
-          <button>Salvar curso</button>
+          <button type="submit">Salvar curso</button>
         </form>
-
       </section>
 
+      <!-- CADASTRO E EDIÇÃO DE UCs -->
       <section class="cartao">
         <h2>Nova UC (matéria)</h2>
-        <form method="post" action="{{ url_for('nova_uc') }}">
-          <label>Nome da UC <input type="text" name="nome" required /></label>
-          <label>Carga horária (horas) <input type="number" name="carga" required /></label>
+
+        <form method="post"
+              action="{{ url_for('nova_uc') }}"
+              id="formUC"
+              data-editar-url="{{ url_for('editar_uc', uc_id=0) }}">
+
+          <label>Nome da UC
+            <input type="text" name="nome" id="uc_nome" required>
+          </label>
+
+          <label>Carga horária
+            <input type="number" name="carga" id="uc_carga" required>
+          </label>
+
           <label>Curso
-            <select name="curso_id" required>
+            <select name="curso_id" id="uc_curso" required>
               {% for curso in cursos %}
               <option value="{{ curso.id }}">{{ curso.nome }}</option>
               {% endfor %}
             </select>
           </label>
-          <button>Salvar UC</button>
+
+          <button type="submit" id="botaoUC">Salvar UC</button>
         </form>
       </section>
+
     </div>
 
+    <!-- CURSOS CADASTRADOS -->
     <section class="cartao">
       <h2>Cursos cadastrados</h2>
+
       <table>
-        <th>Curso</th>
-        <th>Turno</th>
-        <th>Local</th>
-        <th>UCs</th>
+        <tr>
+          <th>Curso</th>
+          <th>Turno</th>
+          <th>Local</th>
+          <th>UCs</th>
+        </tr>
 
         {% for curso in cursos %}
         <tr>
           <td>{{ curso.nome }}</td>
           <td>{{ curso.turno }}</td>
           <td>{{ curso.local_curso }}</td>
+
           <td>
             {% for uc in ucs if uc.curso_id == curso.id %}
-            {{ uc.nome }}{% if not loop.last %}, {% endif %}
+
+            <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 6px;">
+
+              <span>{{ uc.nome }}</span>
+
+              <!-- BOTÃO EDITAR -->
+              <button type="button"
+                onclick='editarUC(
+                  {{ uc.id }},
+                  {{ uc.nome|tojson }},
+                  {{ uc.carga|tojson }},
+                  {{ uc.curso_id }}
+                )'>
+                Editar
+              </button>
+
+              <!-- BOTÃO EXCLUIR -->
+              <form method="POST"
+                    action="{{ url_for('excluir_uc', uc_id=uc.id) }}"
+                    onsubmit="return confirm('Deseja realmente excluir esta UC?');">
+
+                <button type="submit"
+                  style="background: #dc3545; color: white; border: none; border-radius: 5px; padding: 4px 8px; cursor: pointer;">
+                  Excluir
+                </button>
+
+              </form>
+
+            </div>
+
             {% endfor %}
           </td>
         </tr>
         {% endfor %}
+
       </table>
     </section>
-  </main>
-</body>
 
+  </main>
+
+  <!-- JAVASCRIPT DE EDIÇÃO -->
+  <script>
+    function editarUC(id, nome, carga, curso_id) {
+      const formulario = document.getElementById("formUC");
+
+      formulario.action = formulario.dataset.editarUrl.replace(/0$/, id);
+
+      document.getElementById("uc_nome").value = nome;
+      document.getElementById("uc_carga").value = carga;
+      document.getElementById("uc_curso").value = curso_id;
+
+      document.getElementById("botaoUC").textContent = "Salvar alterações";
+
+      formulario.scrollIntoView({ behavior: "smooth" });
+    }
+  </script>
+
+</body>
 </html>
