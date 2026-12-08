@@ -1,117 +1,173 @@
 <!doctype html>
 <html lang="pt-BR">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Salas e horários - Ensalamento SENAI</title>
-    <link
-      rel="stylesheet"
-      href="{{ url_for('static', filename='css/salas.css') }}"
-    />
-  </head>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Salas e horários - Ensalamento SENAI</title>
 
-  <body>
-    <header class="topo">
-      <strong>SENAI</strong> Ensalamento
-      <nav>
-        <a href="{{ url_for('home') }}">Home</a>
-        <a href="{{ url_for('cursos') }}">Cursos e UCs</a>
-        <a href="{{ url_for('professores') }}">Professores</a>
-        <a href="{{ url_for('salas') }}" class="ativo">Salas e horários</a>
-        <a href="{{ url_for('login') }}">Sair</a>
-      </nav>
-    </header>
+  <link
+    rel="stylesheet"
+    href="{{ url_for('static', filename='css/salas.css') }}"
+  >
+  <script src="{{ url_for('static', filename='js/main.js') }}" defer></script>
+</head>
 
-    <main>
-      <h1>Salas e horários</h1>
-      {% with mensagens = get_flashed_messages() %} {% if mensagens %}
+<body>
+  <header class="topo">
+    <strong>SENAI</strong> Ensalamento
+    <nav>
+      <a href="{{ url_for('home') }}">Home</a>
+      <a href="{{ url_for('cursos') }}">Cursos e UCs</a>
+      <a href="{{ url_for('professores') }}">Professores</a>
+      <a href="{{ url_for('salas') }}" class="ativo">Local e horários</a>
+      <a href="{{ url_for('login') }}">Sair</a>
+    </nav>
+  </header>
+
+  <main>
+    <h1>Salas e horários</h1>
+
+    {% with mensagens = get_flashed_messages() %}
+      {% if mensagens %}
       <div class="aviso">
         {% for mensagem in mensagens %}
         <p>{{ mensagem }}</p>
         {% endfor %}
       </div>
-      {% endif %} {% endwith %}
-      <div class="colunas">
-        <section class="cartao">
-          <h2>Nova sala</h2>
-          <form method="post" action="{{ url_for('nova_sala') }}">
-            <label
-              >Nome da sala <input type="text" name="nome" required
-            /></label>
-            <label
-              >Capacidade (alunos)
-              <input type="number" name="capacidade" required
-            /></label>
-            <button>Salvar sala</button>
-          </form>
-        </section>
+      {% endif %}
+    {% endwith %}
 
-        <section class="cartao">
-          <h2>Nova aula</h2>
-          <form method="post" action="{{ url_for('nova_aula') }}">
-            <label
-              >Professor
-              <select name="professor_id">
-                {% for professor in professores %}
-                <option value="{{ professor.id }}">{{ professor.nome }}</option>
-                {% endfor %}
-              </select>
-            </label>
-            <label
-              >UC (curso)
-              <select name="uc_id">
-                {% for uc in ucs %}
-                <option value="{{ uc.id }}">
-                  {{ uc.nome }} ({{ uc.curso }})
-                </option>
-                {% endfor %}
-              </select>
-            </label>
-            <label
-              >Sala
-              <select name="sala_id">
-                {% for sala in salas %}
-                <option value="{{ sala.id }}">{{ sala.nome }}</option>
-                {% endfor %}
-              </select>
-            </label>
+    <div class="colunas">
+      <section class="cartao">
+        <h2>Nova sala</h2>
 
-            <p>Dias da semana</p>
-            <div class="dias">
-              {% for dia in dias %}
-              <label class="dia"
-                ><input type="checkbox" name="dias" value="{{ dia }}" /> {{ dia
-                }}</label
-              >
-              {% endfor %}
-            </div>
+        <form method="post" action="{{ url_for('nova_sala') }}">
+          <label>
+            Nome da sala
+            <input type="text" name="nome" required>
+          </label>
 
-            <label>Início <input type="time" name="inicio" required /></label>
-            <label>Fim <input type="time" name="fim" required /></label>
-            <button>Salvar aula</button>
-          </form>
-        </section>
-      </div>
+          <label>
+            Capacidade (alunos)
+            <input type="number" name="capacidade" required>
+          </label>
+
+          <button type="submit">Salvar sala</button>
+        </form>
+      </section>
 
       <section class="cartao">
-        <h2>Salas cadastradas</h2>
-        <table>
+        <h2>Nova aula</h2>
+
+        <form
+          method="post"
+          action="{{ url_for('nova_aula') }}"
+          id="formAula"
+          data-nova-url="{{ url_for('nova_aula') }}"
+          data-editar-url="{{ url_for('editar_aula', aula_id=999999) }}"
+        >
+          <label>
+            Professor
+            <select name="professor_id" id="aulaProfessor" required>
+              <option value="">Selecione um professor</option>
+              {% for professor in professores %}
+              <option value="{{ professor.id }}">{{ professor.nome }}</option>
+              {% endfor %}
+            </select>
+          </label>
+
+          <label>
+            UC (curso)
+            <select name="uc_id" id="aulaUc" required>
+              <option value="">Selecione uma UC</option>
+              {% for uc in ucs %}
+              <option value="{{ uc.id }}">
+                {{ uc.nome }} ({{ uc.curso }})
+              </option>
+              {% endfor %}
+            </select>
+          </label>
+
+          <label>
+            Local (sala)
+            <select name="sala_id" id="aulaSala" required>
+              <option value="">Selecione uma sala</option>
+              {% for sala in salas %}
+              <option value="{{ sala.id }}">{{ sala.nome }}</option>
+              {% endfor %}
+            </select>
+          </label>
+
+          <p>Dias da semana</p>
+          <div class="dias">
+            {% for dia in dias %}
+            <label class="dia">
+              <input
+                type="checkbox"
+                class="aula-dia"
+                name="dias"
+                value="{{ dia }}"
+              >
+              {{ dia }}
+            </label>
+            {% endfor %}
+          </div>
+
+          <label>
+            Início
+            <input type="time" name="inicio" id="aulaInicio" required>
+          </label>
+
+          <label>
+            Fim
+            <input type="time" name="fim" id="aulaFim" required>
+          </label>
+
+          <button type="submit" id="botaoAula">Salvar aula</button>
+
+          <button
+            type="button"
+            id="cancelarEdicaoAula"
+            onclick="cancelarEdicaoAula()"
+            hidden
+          >
+            Cancelar edição
+          </button>
+        </form>
+      </section>
+    </div>
+
+    <section class="cartao">
+      <h2>Salas cadastradas</h2>
+
+      <table>
+        <thead>
           <tr>
             <th>Sala</th>
             <th>Capacidade</th>
           </tr>
+        </thead>
+
+        <tbody>
           {% for sala in salas %}
           <tr>
             <td>{{ sala.nome }}</td>
             <td>{{ sala.capacidade }} alunos</td>
           </tr>
+          {% else %}
+          <tr>
+            <td colspan="2">Nenhuma sala cadastrada.</td>
+          </tr>
           {% endfor %}
-        </table>
-      </section>
+        </tbody>
+      </table>
+    </section>
 
-      <section class="cartao">
-        <h2>Aulas cadastradas</h2>
-        <table>
+    <section class="cartao">
+      <h2>Aulas cadastradas</h2>
+
+      <table>
+        <thead>
           <tr>
             <th>Sala</th>
             <th>Curso</th>
@@ -119,7 +175,11 @@
             <th>Professor</th>
             <th>Dias</th>
             <th>Horário</th>
+            <th>Ações</th>
           </tr>
+        </thead>
+
+        <tbody>
           {% for aula in aulas %}
           <tr>
             <td>{{ aula.sala }}</td>
@@ -128,10 +188,38 @@
             <td>{{ aula.professor }}</td>
             <td>{{ aula.dias }}</td>
             <td>{{ aula.inicio }} às {{ aula.fim }}</td>
+            <td>
+              <button
+                type="button"
+                class="btn-editar-aula"
+                data-id="{{ aula.id }}"
+                data-professor="{{ aula.professor_id }}"
+                data-uc="{{ aula.uc_id }}"
+                data-sala="{{ aula.sala_id }}"
+                data-dias="{{ aula.dias }}"
+                data-inicio="{{ aula.inicio }}"
+                data-fim="{{ aula.fim }}"
+              >
+                Editar
+              </button>
+
+              <form
+                method="post"
+                action="{{ url_for('excluir_aula', aula_id=aula.id) }}"
+                onsubmit="return confirm('Excluir esta aula?')"
+              >
+                <button type="submit" class="btn-excluir">Excluir</button>
+              </form>
+            </td>
+          </tr>
+          {% else %}
+          <tr>
+            <td colspan="7">Nenhuma aula cadastrada.</td>
           </tr>
           {% endfor %}
-        </table>
-      </section>
-    </main>
-  </body>
+        </tbody>
+      </table>
+    </section>
+  </main>
+</body>
 </html>

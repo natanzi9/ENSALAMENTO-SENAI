@@ -1,12 +1,15 @@
-
 <!doctype html>
 <html lang="pt-BR">
-
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Cursos e UCs - Ensalamento SENAI</title>
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/cursos.css') }}" />
+
+  <link
+    rel="stylesheet"
+    href="{{ url_for('static', filename='css/cursos.css') }}"
+  >
+  <script src="{{ url_for('static', filename='js/main.js') }}" defer></script>
 </head>
 
 <body>
@@ -16,7 +19,7 @@
       <a href="{{ url_for('home') }}">Home</a>
       <a href="{{ url_for('cursos') }}" class="ativo">Cursos e UCs</a>
       <a href="{{ url_for('professores') }}">Professores</a>
-      <a href="{{ url_for('salas') }}">Salas e horários</a>
+      <a href="{{ url_for('salas') }}">Local e horários</a>
       <a href="{{ url_for('login') }}">Sair</a>
     </nav>
   </header>
@@ -25,22 +28,29 @@
     <h1>Cursos e UCs</h1>
 
     <div class="colunas">
-
-      <!-- CADASTRO DE CURSOS -->
       <section class="cartao">
         <h2>Novo curso</h2>
 
-        <form method="post" action="{{ url_for('novo_curso') }}">
-          <label>Nome do curso
-            <input type="text" name="nome" required />
+        <form
+          method="post"
+          action="{{ url_for('novo_curso') }}"
+          id="formCurso"
+          data-novo-url="{{ url_for('novo_curso') }}"
+          data-editar-url="{{ url_for('editar_curso', curso_id=999999) }}"
+        >
+          <label>
+            Nome do curso
+            <input type="text" name="nome" id="curso_nome" required>
           </label>
 
-          <label>Carga horária do curso (horas)
-            <input type="number" name="carga" required />
+          <label>
+            Carga horária
+            <input type="number" name="carga" id="curso_carga" required>
           </label>
 
-          <label>Turno
-            <select name="turno">
+          <label>
+            Turno
+            <select name="turno" id="curso_turno" required>
               <option>Manhã</option>
               <option>Tarde</option>
               <option>Noite</option>
@@ -48,38 +58,45 @@
             </select>
           </label>
 
-          <label>Local
-            <select name="local_curso" required>
+          <label>
+            Local
+            <select name="local_curso" id="curso_local" required>
               <option>Sesi</option>
               <option>Seed</option>
               <option>Seed externo</option>
               <option>Aprendizagem</option>
               <option>Aprendizagem externo</option>
+              <option>IN-Company</option>
+              <option>Técnico EAD</option>
+              <option>Técnico presencial</option>
             </select>
           </label>
 
-          <button type="submit">Salvar curso</button>
+          <button type="submit" id="botaoCurso">Salvar curso</button>
         </form>
       </section>
 
-      <!-- CADASTRO E EDIÇÃO DE UCs -->
       <section class="cartao">
         <h2>Nova UC (matéria)</h2>
 
-        <form method="post"
-              action="{{ url_for('nova_uc') }}"
-              id="formUC"
-              data-editar-url="{{ url_for('editar_uc', uc_id=0) }}">
-
-          <label>Nome da UC
+        <form
+          method="post"
+          action="{{ url_for('nova_uc') }}"
+          id="formUC"
+          data-editar-url="{{ url_for('editar_uc', uc_id=999999) }}"
+        >
+          <label>
+            Nome da UC
             <input type="text" name="nome" id="uc_nome" required>
           </label>
 
-          <label>Carga horária
+          <label>
+            Carga horária
             <input type="number" name="carga" id="uc_carga" required>
           </label>
 
-          <label>Curso
+          <label>
+            Curso
             <select name="curso_id" id="uc_curso" required>
               {% for curso in cursos %}
               <option value="{{ curso.id }}">{{ curso.nome }}</option>
@@ -90,85 +107,76 @@
           <button type="submit" id="botaoUC">Salvar UC</button>
         </form>
       </section>
-
     </div>
 
-    <!-- CURSOS CADASTRADOS -->
     <section class="cartao">
       <h2>Cursos cadastrados</h2>
 
       <table>
-        <tr>
-          <th>Curso</th>
-          <th>Turno</th>
-          <th>Local</th>
-          <th>UCs</th>
-        </tr>
+        <thead>
+          <tr>
+            <th>Curso</th>
+            <th>Turno</th>
+            <th>Local</th>
+            <th>UCs</th>
+            <th>Ações</th>
+          </tr>
+        </thead>
 
-        {% for curso in cursos %}
-        <tr>
-          <td>{{ curso.nome }}</td>
-          <td>{{ curso.turno }}</td>
-          <td>{{ curso.local_curso }}</td>
+        <tbody>
+          {% for curso in cursos %}
+          <tr>
+            <td>{{ curso.nome }}</td>
+            <td>{{ curso.turno }}</td>
+            <td>{{ curso.local_curso }}</td>
+            <td>
+              {% for uc in ucs if uc.curso_id == curso.id %}
+              <div class="uc-linha">
+                <span class="uc-nome">
+                  {{ uc.nome }} <small>({{ uc.carga }}h)</small>
+                </span>
 
-          <td>
-            {% for uc in ucs if uc.curso_id == curso.id %}
-
-            <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 6px;">
-
-              <span>{{ uc.nome }}</span>
-
-              <!-- BOTÃO EDITAR -->
-              <button type="button"
-                onclick='editarUC(
-                  {{ uc.id }},
-                  {{ uc.nome|tojson }},
-                  {{ uc.carga|tojson }},
-                  {{ uc.curso_id }}
-                )'>
-                Editar
-              </button>
-
-              <!-- BOTÃO EXCLUIR -->
-              <form method="POST"
-                    action="{{ url_for('excluir_uc', uc_id=uc.id) }}"
-                    onsubmit="return confirm('Deseja realmente excluir esta UC?');">
-
-                <button type="submit"
-                  style="background: #dc3545; color: white; border: none; border-radius: 5px; padding: 4px 8px; cursor: pointer;">
-                  Excluir
+                <button
+                  type="button"
+                  class="btn-editar"
+                  data-id="{{ uc.id }}"
+                  data-nome="{{ uc.nome }}"
+                  data-carga="{{ uc.carga }}"
+                  data-curso-id="{{ uc.curso_id }}"
+                >
+                  Editar UC
                 </button>
 
-              </form>
-
-            </div>
-
-            {% endfor %}
-          </td>
-        </tr>
-        {% endfor %}
-
+                <form
+                  method="post"
+                  action="{{ url_for('excluir_uc', uc_id=uc.id) }}"
+                  onsubmit="return confirm('Excluir esta UC?')"
+                >
+                  <button type="submit" class="btn-excluir">Excluir UC</button>
+                </form>
+              </div>
+              {% else %}
+              <span class="sem-uc">Nenhuma UC cadastrada</span>
+              {% endfor %}
+            </td>
+            <td>
+              <button
+                type="button"
+                class="btn-editar-curso"
+                data-id="{{ curso.id }}"
+                data-nome="{{ curso.nome }}"
+                data-carga="{{ curso.carga }}"
+                data-turno="{{ curso.turno }}"
+                data-local="{{ curso.local_curso }}"
+              >
+                Editar curso
+              </button>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
       </table>
     </section>
-
   </main>
-
-  <!-- JAVASCRIPT DE EDIÇÃO -->
-  <script>
-    function editarUC(id, nome, carga, curso_id) {
-      const formulario = document.getElementById("formUC");
-
-      formulario.action = formulario.dataset.editarUrl.replace(/0$/, id);
-
-      document.getElementById("uc_nome").value = nome;
-      document.getElementById("uc_carga").value = carga;
-      document.getElementById("uc_curso").value = curso_id;
-
-      document.getElementById("botaoUC").textContent = "Salvar alterações";
-
-      formulario.scrollIntoView({ behavior: "smooth" });
-    }
-  </script>
-
 </body>
-</html>
+</html> 

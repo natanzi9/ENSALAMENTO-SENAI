@@ -3,19 +3,20 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <!-- recarrega sozinha a cada 60 segundos (atualiza hora e aulas) -->
-    <meta http-equiv="refresh" content="60" />
+    <!-- sem JavaScript, recarrega a cada 60 segundos -->
+    <noscript><meta http-equiv="refresh" content="60" /></noscript>
     <title>Aulas de hoje - SENAI</title>
     <link
       rel="stylesheet"
       href="{{ url_for('static', filename='css/monitor.css') }}"
     />
+    <script src="{{ url_for('static', filename='js/monitor.js') }}"></script>
   </head>
   <body>
     <header class="topo">
       <div><strong>SENAI</strong> Aulas de hoje</div>
       <div class="data">
-        <strong>{{ hora }}</strong><br />
+        <strong id="hora">{{ hora }}</strong><br />
         {{ dia_nome }}, {{ data }}
       </div>
     </header>
@@ -37,9 +38,73 @@
       </tr>
       {% else %}
       <tr>
-        <td colspan="4">Nenhuma aula hoje.</td>
+        <td colspan="4">Nenhuma aula cadastrada para {{ dia_nome }}.</td>
       </tr>
       {% endfor %}
     </table>
+
+    <script>
+      // ---- ajustes (pode mudar) ----
+      const VELOCIDADE = 40; // pixels por segundo (maior = mais rápido)
+      const PAUSA = 5000; // milissegundos parado no começo e no fim da lista
+      const ATUALIZAR_SEM_ROLAGEM = 60000; // recarrega a cada 60 s se a lista cabe na tela
+
+      // faz o cabeçalho da tabela ficar logo abaixo da faixa azul ao rolar
+      const topo = document.querySelector(".topo");
+      document.documentElement.style.setProperty(
+        "--topo-h",
+        topo.offsetHeight + "px"
+      );
+
+      // relógio: atualiza a hora sem recarregar a página
+      const relogio = document.getElementById("hora");
+      setInterval(() => {
+        const agora = new Date();
+        relogio.textContent =
+          String(agora.getHours()).padStart(2, "0") +
+          ":" +
+          String(agora.getMinutes()).padStart(2, "0");
+      }, 10000);
+
+      function maximo() {
+        return document.documentElement.scrollHeight - window.innerHeight;
+      }
+
+      function recarregar() {
+        location.reload(); // busca as aulas de novo e volta para o topo
+      }
+
+      function iniciar() {
+        // a lista cabe na tela: não precisa rolar, só atualiza de vez em quando
+        if (maximo() <= 2) {
+          setTimeout(recarregar, ATUALIZAR_SEM_ROLAGEM);
+          return;
+        }
+
+        // lista grande: espera um pouco, rola até o fim, espera e recarrega
+        let posicao = 0;
+        let anterior = null;
+        window.scrollTo(0, 0);
+        setTimeout(() => requestAnimationFrame(passo), PAUSA);
+
+        function passo(agora) {
+          if (anterior === null) anterior = agora;
+          posicao += ((agora - anterior) / 1000) * VELOCIDADE;
+          anterior = agora;
+
+          const fim = maximo();
+          if (posicao >= fim) {
+            window.scrollTo(0, fim);
+            setTimeout(recarregar, PAUSA);
+            return;
+          }
+
+          window.scrollTo(0, posicao);
+          requestAnimationFrame(passo);
+        }
+      }
+
+      window.addEventListener("load", iniciar);
+    </script>
   </body>
 </html>

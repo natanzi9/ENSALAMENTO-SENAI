@@ -95,8 +95,55 @@ th, td {
     text-align: left;
     padding: 10px;
     border-bottom: 1px solid #d9e1ec;
+    vertical-align: middle;
 }
 th {
     background: #f3f6fa;
     color: #4a5a72;
+}
+
+/* ----- UCs dentro da tabela, com botões Editar / Excluir ----- */
+.uc-linha {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 6px 0;
+    border-bottom: 1px solid #eef2f7;
+}
+.uc-linha:last-child {
+    border-bottom: 0;
+}
+.uc-nome {
+    min-width: 0;
+}
+.uc-nome small {
+    color: #4a5a72;
+}
+.sem-uc {
+    color: #4a5a72;
+}
+
+.acoes {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex: 0 0 auto;
+}
+.acoes form {
+    margin: 0;
+}
+.acoes button {
+    box-sizing: border-box;
+    height: 32px;
+    min-width: 76px;
+    padding: 0 12px;
+    font-size: 13px;
+    line-height: 1;
+}
+.btn-excluir {
+    background: #c0392b;
+}
+.btn-excluir:hover {
+    background: #962d22;
 }

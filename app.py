@@ -23,7 +23,7 @@ def banco():
     return mysql.connector.connect(
         host="localhost",
         user="root",
-        password="root",
+        password="",
         database="ensalamento_senai"
     )
 
@@ -83,6 +83,30 @@ def novo_curso():
 
     return redirect(url_for("cursos"))
 
+@app.route("/cursos/editar/<int:curso_id>", methods=["POST"])
+def editar_curso(curso_id):
+    con = banco()
+    cursor = con.cursor()
+
+    cursor.execute(
+        """
+        UPDATE cursos
+        SET nome = %s, carga = %s, turno = %s, local_curso = %s
+        WHERE id = %s
+        """,
+        (
+            request.form["nome"],
+            request.form["carga"],
+            request.form["turno"],
+            request.form["local_curso"],
+            curso_id
+        )
+    )
+
+    con.commit()
+    cursor.close()
+    con.close()
+    return redirect(url_for("cursos"))
 
 @app.route("/ucs/nova", methods=["POST"])
 def nova_uc():
@@ -132,6 +156,8 @@ def editar_uc(uc_id):
 def excluir_uc(uc_id):
     con = banco()
     cursor = con.cursor()
+
+    cursor.execute("DELETE FROM aulas WHERE uc_id = %s", (uc_id,))
 
     cursor.execute(
         "DELETE FROM professor_ucs WHERE uc_id = %s",
@@ -256,8 +282,6 @@ def novo_professor():
 
     return redirect(url_for("professores"))
 
-
-# =====================================================
 # EDITAR PROFESSOR
 # =====================================================
 
@@ -425,9 +449,10 @@ def salas():
     lista_ucs = cursor.fetchall()
 
     cursor.execute("""
-        SELECT salas.nome AS sala, cursos.nome AS curso, ucs.nome AS materia,
-               professores.nome AS professor, aulas.dias,
-               LEFT(aulas.inicio, 5) AS inicio, LEFT(aulas.fim, 5) AS fim
+        SELECT aulas.id, aulas.professor_id, aulas.uc_id, aulas.sala_id,
+       salas.nome AS sala, cursos.nome AS curso, ucs.nome AS materia,
+       professores.nome AS professor, aulas.dias,
+       LEFT(aulas.inicio, 5) AS inicio, LEFT(aulas.fim, 5) AS fim
         FROM aulas
         JOIN salas       ON salas.id       = aulas.sala_id
         JOIN ucs         ON ucs.id         = aulas.uc_id
@@ -448,8 +473,6 @@ def salas():
         aulas=lista_aulas,
         dias=DIAS
     )
-
-
 @app.route("/salas/nova", methods=["POST"])
 def nova_sala():
     con = banco()
@@ -467,26 +490,21 @@ def nova_sala():
     return redirect(url_for("salas"))
 
 
-@app.route("/aulas/nova", methods=["POST"])
-def nova_aula():
-    dias_marcados = request.form.getlist("dias")
-    sala_id = request.form["sala_id"]
-    inicio = request.form["inicio"]
-    fim = request.form["fim"]
-
+def verificar_aula(dias_marcados, sala_id, inicio, fim, ignorar_aula_id=None):
+    """Confere os dados da aula.
+    Devolve a mensagem de erro, ou None se estiver tudo certo."""
     if not dias_marcados:
-        flash("Marque pelo menos um dia da semana.")
-        return redirect(url_for("salas"))
+        return "Marque pelo menos um dia da semana."
 
     if fim <= inicio:
-        flash("O horário de fim precisa ser depois do início.")
-        return redirect(url_for("salas"))
+        return "O horário de fim precisa ser depois do início."
 
     con = banco()
     cursor = con.cursor(dictionary=True)
 
+    # Aulas que já usam essa sala
     cursor.execute("""
-        SELECT salas.nome AS sala, aulas.dias,
+        SELECT aulas.id, salas.nome AS sala, aulas.dias,
                LEFT(aulas.inicio, 5) AS inicio, LEFT(aulas.fim, 5) AS fim,
                ucs.nome AS materia, professores.nome AS professor
         FROM aulas
@@ -495,27 +513,49 @@ def nova_aula():
         JOIN professores ON professores.id = aulas.professor_id
         WHERE aulas.sala_id = %s
     """, (sala_id,))
+    aulas_da_sala = cursor.fetchall()
 
-    for aula in cursor.fetchall():
+    cursor.close()
+    con.close()
 
+    for aula in aulas_da_sala:
+        # ao editar, a própria aula não conta como conflito
+        if aula["id"] == ignorar_aula_id:
+            continue
+
+        # dias que as duas aulas têm em comum
         dias_em_comum = [
             d for d in DIAS
             if d in dias_marcados and d in aula["dias"].split(", ")
         ]
 
+        # os horários se cruzam?
         horario_bate = inicio < aula["fim"] and aula["inicio"] < fim
 
         if dias_em_comum and horario_bate:
-            cursor.close()
-            con.close()
-
-            flash(
+            return (
                 f"A sala {aula['sala']} já está reservada em "
                 f"{', '.join(dias_em_comum)} das {aula['inicio']} às {aula['fim']} "
                 f"({aula['materia']} - prof. {aula['professor']})."
             )
 
-            return redirect(url_for("salas"))
+    return None
+
+
+@app.route("/aulas/nova", methods=["POST"])
+def nova_aula():
+    dias_marcados = request.form.getlist("dias")
+    sala_id = request.form["sala_id"]
+    inicio = request.form["inicio"]
+    fim = request.form["fim"]
+
+    erro = verificar_aula(dias_marcados, sala_id, inicio, fim)
+    if erro:
+        flash(erro)
+        return redirect(url_for("salas"))
+
+    con = banco()
+    cursor = con.cursor()
 
     cursor.execute(
         """
@@ -537,6 +577,63 @@ def nova_aula():
     con.close()
 
     flash("Aula cadastrada com sucesso.", "ok")
+    return redirect(url_for("salas"))
+
+
+@app.route("/aulas/<int:aula_id>/editar", methods=["POST"])
+def editar_aula(aula_id):
+    dias_marcados = request.form.getlist("dias")
+    sala_id = request.form["sala_id"]
+    inicio = request.form["inicio"]
+    fim = request.form["fim"]
+
+    erro = verificar_aula(dias_marcados, sala_id, inicio, fim,
+                          ignorar_aula_id=aula_id)
+    if erro:
+        flash(erro)
+        return redirect(url_for("salas"))
+
+    con = banco()
+    cursor = con.cursor()
+
+    cursor.execute(
+        """
+        UPDATE aulas
+        SET professor_id = %s, uc_id = %s, sala_id = %s,
+            dias = %s, inicio = %s, fim = %s
+        WHERE id = %s
+        """,
+        (
+            request.form["professor_id"],
+            request.form["uc_id"],
+            sala_id,
+            ", ".join(dias_marcados),
+            inicio,
+            fim,
+            aula_id
+        )
+    )
+
+    con.commit()
+    cursor.close()
+    con.close()
+
+    flash("Aula atualizada com sucesso.", "ok")
+    return redirect(url_for("salas"))
+
+
+@app.route("/aulas/<int:aula_id>/excluir", methods=["POST"])
+def excluir_aula(aula_id):
+    con = banco()
+    cursor = con.cursor()
+
+    cursor.execute("DELETE FROM aulas WHERE id = %s", (aula_id,))
+
+    con.commit()
+    cursor.close()
+    con.close()
+
+    flash("Aula excluída.", "ok")
     return redirect(url_for("salas"))
 
 
@@ -1069,6 +1166,7 @@ def monitor():
             JOIN ucs    ON ucs.id    = aulas.uc_id
             JOIN cursos ON cursos.id = ucs.curso_id
             JOIN salas  ON salas.id  = aulas.sala_id
+            WHERE cursos.local_curso NOT LIKE '%externo%'
             ORDER BY aulas.inicio, salas.nome
         """)
 

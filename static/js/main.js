@@ -126,3 +126,80 @@ function cancelarEdicao() {
   document.getElementById("botaoCancelar").style.display =
     "none";
 }
+document.addEventListener("DOMContentLoaded", () => {
+  document.querySelectorAll(".btn-editar").forEach((botao) => {
+    botao.addEventListener("click", () => {
+      const formulario = document.getElementById("formUC");
+
+      formulario.action = formulario.dataset.editarUrl.replace(
+        /0$/,
+        botao.dataset.id
+      );
+
+      document.getElementById("uc_nome").value = botao.dataset.nome;
+      document.getElementById("uc_carga").value = botao.dataset.carga;
+      document.getElementById("uc_curso").value = botao.dataset.cursoId;
+      document.getElementById("botaoUC").textContent = "Salvar alterações";
+
+      formulario.scrollIntoView({ behavior: "smooth" });
+    });
+  });
+});
+document.addEventListener("DOMContentLoaded", () => {
+  const formulario = document.getElementById("formCurso");
+  if (!formulario) return;
+
+  document.querySelectorAll(".btn-editar-curso").forEach((botao) => {
+    botao.addEventListener("click", () => {
+      formulario.action = formulario.dataset.editarUrl.replace(
+        "999999",
+        botao.dataset.id
+      );
+
+      document.getElementById("curso_nome").value = botao.dataset.nome;
+      document.getElementById("curso_carga").value = botao.dataset.carga;
+      document.getElementById("curso_turno").value = botao.dataset.turno;
+      document.getElementById("curso_local").value = botao.dataset.local;
+      document.getElementById("botaoCurso").textContent = "Salvar alterações";
+
+      formulario.scrollIntoView({ behavior: "smooth" });
+    });
+  });
+});
+document.addEventListener("DOMContentLoaded", () => {
+  const form = document.getElementById("formAula");
+  if (!form) return;
+
+  document.querySelectorAll(".btn-editar-aula").forEach((botao) => {
+    botao.addEventListener("click", () => {
+      form.action = form.dataset.editarUrl.replace(
+        "999999",
+        botao.dataset.id
+      );
+
+      document.getElementById("aulaProfessor").value = botao.dataset.professor;
+      document.getElementById("aulaUc").value = botao.dataset.uc;
+      document.getElementById("aulaSala").value = botao.dataset.sala;
+      document.getElementById("aulaInicio").value = botao.dataset.inicio;
+      document.getElementById("aulaFim").value = botao.dataset.fim;
+
+      const dias = botao.dataset.dias.split(",").map((dia) => dia.trim());
+      document.querySelectorAll(".aula-dia").forEach((checkbox) => {
+        checkbox.checked = dias.includes(checkbox.value);
+      });
+
+      document.getElementById("botaoAula").textContent = "Salvar alterações";
+      document.getElementById("cancelarEdicaoAula").hidden = false;
+      form.scrollIntoView({ behavior: "smooth" });
+    });
+  });
+});
+
+function cancelarEdicaoAula() {
+  const form = document.getElementById("formAula");
+  form.action = form.dataset.novaUrl;
+  form.reset();
+
+  document.getElementById("botaoAula").textContent = "Salvar aula";
+  document.getElementById("cancelarEdicaoAula").hidden = true;
+}
