@@ -1,5 +1,5 @@
 from io import BytesIO
-from datetime import datetime
+from datetime import date, datetime
 
 from flask import Flask, render_template, request, redirect, url_for, flash, send_file
 import mysql.connector
@@ -8,9 +8,7 @@ from reportlab.lib import colors
 from reportlab.lib.pagesizes import A4, landscape
 from reportlab.lib.styles import getSampleStyleSheet
 from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle
-from pypdf import PdfWriter, PdfReader
 from calendar import monthrange
-from datetime import date
 from xml.sax.saxutils import escape
 
 DIAS = ["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"]
@@ -26,6 +24,49 @@ def banco():
         password="",
         database="ensalamento_senai"
     )
+
+
+def calcular_horatividade(professores, aulas):
+    """Retorna intervalos livres entre aulas seguidas de cada professor e dia."""
+    intervalos = []
+
+    for professor in professores:
+        professor_id = int(professor["id"])
+
+        for dia in DIAS:
+            aulas_do_dia = [
+                aula for aula in aulas
+                if int(aula["professor_id"]) == professor_id
+                and dia in [item.strip() for item in aula["dias"].split(",")]
+            ]
+            aulas_do_dia.sort(key=lambda aula: (aula["inicio"], aula["fim"]))
+
+            if len(aulas_do_dia) < 2:
+                continue
+
+            aula_anterior = aulas_do_dia[0]
+            fim_anterior = aula_anterior["fim"]
+
+            for aula_seguinte in aulas_do_dia[1:]:
+                inicio_seguinte = aula_seguinte["inicio"]
+
+                if fim_anterior < inicio_seguinte:
+                    intervalos.append({
+                        "professor": professor["nome"],
+                        "dia": dia,
+                        "inicio": fim_anterior,
+                        "fim": inicio_seguinte,
+                        "entre": (
+                            f'{aula_anterior["materia"]} e '
+                            f'{aula_seguinte["materia"]}'
+                        )
+                    })
+
+                if aula_seguinte["fim"] > fim_anterior:
+                    aula_anterior = aula_seguinte
+                    fim_anterior = aula_seguinte["fim"]
+
+    return intervalos
 
 
 @app.route("/")
@@ -108,8 +149,122 @@ def editar_curso(curso_id):
     con.close()
     return redirect(url_for("cursos"))
 
+
+@app.route("/cursos/excluir/<int:curso_id>", methods=["POST"])
+def excluir_curso(curso_id):
+    con = banco()
+    cursor = con.cursor()
+
+    try:
+        # Remove aulas ligadas às UCs do curso antes de apagar as UCs.
+        cursor.execute(
+            "DELETE FROM aulas WHERE uc_id IN "
+            "(SELECT id FROM ucs WHERE curso_id = %s)",
+            (curso_id,)
+        )
+
+        cursor.execute(
+            "SELECT COUNT(*) FROM information_schema.tables "
+            "WHERE table_schema = DATABASE() AND table_name = 'professor_ucs'"
+        )
+        if cursor.fetchone()[0]:
+            cursor.execute(
+                "DELETE FROM professor_ucs WHERE uc_id IN "
+                "(SELECT id FROM ucs WHERE curso_id = %s)",
+                (curso_id,)
+            )
+
+        # Compatível com versões do banco que vinculam professor ao curso.
+        cursor.execute(
+            "SELECT COUNT(*) FROM information_schema.tables "
+            "WHERE table_schema = DATABASE() AND table_name = 'professor_cursos'"
+        )
+        if cursor.fetchone()[0]:
+            cursor.execute(
+                "DELETE FROM professor_cursos WHERE curso_id = %s",
+                (curso_id,)
+            )
+
+        cursor.execute(
+            "SELECT COUNT(*) FROM information_schema.columns "
+            "WHERE table_schema = DATABASE() AND table_name = 'professores' "
+            "AND column_name = 'curso_id'"
+        )
+        if cursor.fetchone()[0]:
+            cursor.execute(
+                "UPDATE professores SET curso_id = NULL WHERE curso_id = %s",
+                (curso_id,)
+            )
+
+        cursor.execute(
+            "SELECT COUNT(*) FROM information_schema.columns "
+            "WHERE table_schema = DATABASE() AND table_name = 'professores' "
+            "AND column_name = 'uc_id'"
+        )
+        if cursor.fetchone()[0]:
+            cursor.execute(
+                "UPDATE professores SET uc_id = NULL WHERE uc_id IN "
+                "(SELECT id FROM ucs WHERE curso_id = %s)",
+                (curso_id,)
+            )
+
+        cursor.execute("DELETE FROM ucs WHERE curso_id = %s", (curso_id,))
+        cursor.execute("DELETE FROM cursos WHERE id = %s", (curso_id,))
+        con.commit()
+        flash("Curso excluído.", "ok")
+    except Exception:
+        con.rollback()
+        raise
+    finally:
+        cursor.close()
+        con.close()
+
+    return redirect(url_for("cursos"))
+
+
+def mensagem_se_carga_estoura(curso_id, carga_nova, ignorar_uc_id=None):
+    """Devolve um aviso se a soma das UCs passar da carga do curso; senão, None."""
+    con = banco()
+    cursor = con.cursor(dictionary=True)
+
+    cursor.execute("SELECT nome, carga FROM cursos WHERE id = %s", (curso_id,))
+    curso = cursor.fetchone()
+
+    if curso is None:
+        cursor.close()
+        con.close()
+        return None
+
+    cursor.execute(
+        "SELECT COALESCE(SUM(carga), 0) AS total FROM ucs "
+        "WHERE curso_id = %s AND id <> %s",
+        (curso_id, ignorar_uc_id or 0)
+    )
+    ja_cadastrado = int(cursor.fetchone()["total"])
+
+    cursor.close()
+    con.close()
+
+    total = ja_cadastrado + int(carga_nova)
+
+    if total > curso["carga"]:
+        return (
+            f'Não foi possível salvar: a soma das UCs ficaria em {total} h, '
+            f'acima da carga do curso {curso["nome"]} ({curso["carga"]} h).'
+        )
+
+    return None
+
+
 @app.route("/ucs/nova", methods=["POST"])
 def nova_uc():
+    erro = mensagem_se_carga_estoura(
+        request.form["curso_id"], request.form["carga"]
+    )
+    if erro:
+        flash(erro, "erro")
+        return redirect(url_for("cursos"))
+
     con = banco()
     cursor = con.cursor()
 
@@ -131,6 +286,14 @@ def nova_uc():
 
 @app.route("/ucs/editar/<int:uc_id>", methods=["POST"])
 def editar_uc(uc_id):
+    erro = mensagem_se_carga_estoura(
+        request.form["curso_id"], request.form["carga"],
+        ignorar_uc_id=uc_id
+    )
+    if erro:
+        flash(erro, "erro")
+        return redirect(url_for("cursos"))
+
     con = banco()
     cursor = con.cursor()
 
@@ -461,6 +624,7 @@ def salas():
     """)
 
     lista_aulas = cursor.fetchall()
+    horatividade = calcular_horatividade(lista_professores, lista_aulas)
 
     cursor.close()
     con.close()
@@ -471,6 +635,7 @@ def salas():
         professores=lista_professores,
         ucs=lista_ucs,
         aulas=lista_aulas,
+        horatividade=horatividade,
         dias=DIAS
     )
 @app.route("/salas/nova", methods=["POST"])
@@ -489,67 +654,137 @@ def nova_sala():
 
     return redirect(url_for("salas"))
 
+@app.route("/salas/<int:sala_id>/editar", methods=["POST"])
+def editar_sala(sala_id):
+    nome = request.form.get("nome", "").strip()
+    capacidade = request.form.get("capacidade", "").strip()
 
-def verificar_aula(dias_marcados, sala_id, inicio, fim, ignorar_aula_id=None):
-    """Confere os dados da aula.
-    Devolve a mensagem de erro, ou None se estiver tudo certo."""
+    if not nome or not capacidade.isdigit() or int(capacidade) < 1:
+        flash("Informe o nome da sala e uma capacidade válida.", "erro")
+        return redirect(url_for("salas"))
+
+    con = banco()
+    cursor = con.cursor()
+    cursor.execute(
+        "UPDATE salas SET nome = %s, capacidade = %s WHERE id = %s",
+        (nome, int(capacidade), sala_id)
+    )
+    con.commit()
+    cursor.close()
+    con.close()
+
+    flash("Sala atualizada.", "ok")
+    return redirect(url_for("salas"))
+
+
+@app.route("/salas/<int:sala_id>/excluir", methods=["POST"])
+def excluir_sala(sala_id):
+    con = banco()
+    cursor = con.cursor()
+    cursor.execute("SELECT COUNT(*) FROM aulas WHERE sala_id = %s", (sala_id,))
+    quantidade_aulas = cursor.fetchone()[0]
+
+    if quantidade_aulas:
+        cursor.close()
+        con.close()
+        flash(
+            "Essa sala tem aulas cadastradas. Troque ou exclua essas aulas antes de excluir a sala.",
+            "erro"
+        )
+        return redirect(url_for("salas"))
+
+    cursor.execute("DELETE FROM salas WHERE id = %s", (sala_id,))
+    con.commit()
+    cursor.close()
+    con.close()
+
+    flash("Sala excluída.", "ok")
+    return redirect(url_for("salas"))
+
+
+
+def verificar_aula(
+    dias_marcados,
+    sala_id,
+    professor_id,
+    inicio,
+    fim,
+    ignorar_aula_id=None
+):
+    """Valida horário, disponibilidade do professor e disponibilidade da sala."""
     if not dias_marcados:
         return "Marque pelo menos um dia da semana."
 
     if fim <= inicio:
-        return "O horário de fim precisa ser depois do início."
+        return "O horário final precisa ser depois do horário inicial."
 
     con = banco()
     cursor = con.cursor(dictionary=True)
 
-    # Aulas que já usam essa sala
     cursor.execute("""
-        SELECT aulas.id, salas.nome AS sala, aulas.dias,
-               LEFT(aulas.inicio, 5) AS inicio, LEFT(aulas.fim, 5) AS fim,
-               ucs.nome AS materia, professores.nome AS professor
+        SELECT
+            aulas.id,
+            aulas.professor_id,
+            aulas.sala_id,
+            aulas.dias,
+            LEFT(aulas.inicio, 5) AS inicio,
+            LEFT(aulas.fim, 5) AS fim,
+            salas.nome AS sala,
+            professores.nome AS professor,
+            ucs.nome AS materia
         FROM aulas
-        JOIN salas       ON salas.id       = aulas.sala_id
-        JOIN ucs         ON ucs.id         = aulas.uc_id
+        JOIN salas ON salas.id = aulas.sala_id
         JOIN professores ON professores.id = aulas.professor_id
-        WHERE aulas.sala_id = %s
-    """, (sala_id,))
-    aulas_da_sala = cursor.fetchall()
+        JOIN ucs ON ucs.id = aulas.uc_id
+        WHERE aulas.sala_id = %s OR aulas.professor_id = %s
+    """, (sala_id, professor_id))
 
+    aulas_existentes = cursor.fetchall()
     cursor.close()
     con.close()
 
-    for aula in aulas_da_sala:
-        # ao editar, a própria aula não conta como conflito
-        if aula["id"] == ignorar_aula_id:
+    dias_marcados = set(dias_marcados)
+
+    for aula in aulas_existentes:
+        if ignorar_aula_id is not None and int(aula["id"]) == int(ignorar_aula_id):
             continue
 
-        # dias que as duas aulas têm em comum
-        dias_em_comum = [
-            d for d in DIAS
-            if d in dias_marcados and d in aula["dias"].split(", ")
-        ]
+        dias_aula = set(dia.strip() for dia in aula["dias"].split(","))
+        dias_em_comum = dias_marcados & dias_aula
+        horarios_se_sobrepoem = inicio < aula["fim"] and aula["inicio"] < fim
 
-        # os horários se cruzam?
-        horario_bate = inicio < aula["fim"] and aula["inicio"] < fim
+        if not dias_em_comum or not horarios_se_sobrepoem:
+            continue
 
-        if dias_em_comum and horario_bate:
+        if int(aula["professor_id"]) == int(professor_id):
             return (
-                f"A sala {aula['sala']} já está reservada em "
-                f"{', '.join(dias_em_comum)} das {aula['inicio']} às {aula['fim']} "
-                f"({aula['materia']} - prof. {aula['professor']})."
+                f'{aula["professor"]} já tem aula nesse horário '
+                f'em {", ".join(sorted(dias_em_comum))}: '
+                f'{aula["inicio"]} às {aula["fim"]} '
+                f'({aula["materia"]}).'
+            )
+
+        if int(aula["sala_id"]) == int(sala_id):
+            return (
+                f'A sala {aula["sala"]} já está ocupada nesse horário '
+                f'em {", ".join(sorted(dias_em_comum))}: '
+                f'{aula["inicio"]} às {aula["fim"]}.'
             )
 
     return None
 
 
 @app.route("/aulas/nova", methods=["POST"])
+
 def nova_aula():
     dias_marcados = request.form.getlist("dias")
     sala_id = request.form["sala_id"]
     inicio = request.form["inicio"]
     fim = request.form["fim"]
 
-    erro = verificar_aula(dias_marcados, sala_id, inicio, fim)
+    erro = verificar_aula(
+        dias_marcados, sala_id, request.form["professor_id"], inicio, fim
+    )
     if erro:
         flash(erro)
         return redirect(url_for("salas"))
@@ -580,18 +815,62 @@ def nova_aula():
     return redirect(url_for("salas"))
 
 
-@app.route("/aulas/<int:aula_id>/editar", methods=["POST"])
+@app.route("/aulas/<int:aula_id>/editar", methods=["GET", "POST"])
 def editar_aula(aula_id):
+    if request.method == "GET":
+        con = banco()
+        cursor = con.cursor(dictionary=True)
+        cursor.execute("""
+            SELECT id, professor_id, uc_id, sala_id, dias,
+                   LEFT(inicio, 5) AS inicio, LEFT(fim, 5) AS fim
+            FROM aulas
+            WHERE id = %s
+        """, (aula_id,))
+        aula = cursor.fetchone()
+
+        if aula is None:
+            cursor.close()
+            con.close()
+            return "Aula não encontrada.", 404
+
+        cursor.execute("SELECT id, nome FROM professores ORDER BY nome")
+        professores = cursor.fetchall()
+        cursor.execute("""
+            SELECT ucs.id, ucs.nome, cursos.nome AS curso
+            FROM ucs JOIN cursos ON cursos.id = ucs.curso_id
+            ORDER BY cursos.nome, ucs.nome
+        """)
+        ucs = cursor.fetchall()
+        cursor.execute("SELECT id, nome FROM salas ORDER BY nome")
+        salas = cursor.fetchall()
+        cursor.close()
+        con.close()
+
+        return render_template(
+            "editar_aula.html",
+            aula=aula,
+            professores=professores,
+            ucs=ucs,
+            salas=salas,
+            dias=DIAS
+        )
+
     dias_marcados = request.form.getlist("dias")
     sala_id = request.form["sala_id"]
     inicio = request.form["inicio"]
     fim = request.form["fim"]
 
-    erro = verificar_aula(dias_marcados, sala_id, inicio, fim,
-                          ignorar_aula_id=aula_id)
+    erro = verificar_aula(
+        dias_marcados,
+        sala_id,
+        request.form["professor_id"],
+        inicio,
+        fim,
+        ignorar_aula_id=aula_id
+    )
     if erro:
-        flash(erro)
-        return redirect(url_for("salas"))
+        flash(erro, "erro")
+        return redirect(url_for("salas", editar_id=aula_id))
 
     con = banco()
     cursor = con.cursor()
@@ -684,8 +963,12 @@ def relatorio():
     con = banco()
     cursor = con.cursor(dictionary=True)
 
+    cursor.execute("SELECT id, nome FROM professores ORDER BY nome")
+    lista_professores = cursor.fetchall()
+
     cursor.execute("""
-        SELECT professores.nome AS professor,
+        SELECT professores.id AS professor_id,
+               professores.nome AS professor,
                cursos.nome      AS curso,
                ucs.nome         AS materia,
                salas.nome       AS sala,
@@ -697,15 +980,21 @@ def relatorio():
         JOIN ucs         ON ucs.id         = aulas.uc_id
         JOIN cursos      ON cursos.id      = ucs.curso_id
         JOIN salas       ON salas.id       = aulas.sala_id
-        ORDER BY cursos.nome
+        ORDER BY cursos.nome, professores.nome, aulas.inicio
     """)
 
     lista_aulas = cursor.fetchall()
+    horatividade = calcular_horatividade(lista_professores, lista_aulas)
 
     cursor.close()
     con.close()
 
-    return render_template("relatorio.html", aulas=lista_aulas, dias=DIAS)
+    return render_template(
+        "relatorio.html",
+        aulas=lista_aulas,
+        horatividade=horatividade,
+        dias=DIAS
+    )
 
 
 def buscar_aulas_pdf():
@@ -904,6 +1193,7 @@ def horario_professores():
             aulas = [a for a in aulas if dia in a["dias"].split(", ")]
 
         prof["aulas"] = aulas
+        prof["horatividade"] = calcular_horatividade([prof], aulas)
 
     return render_template(
         "horarios.html",
@@ -1040,6 +1330,28 @@ def horario_pdf_professor():
             Paragraph("Nenhuma aula cadastrada.", estilos["Normal"])
         )
 
+    intervalos = calcular_horatividade([prof], prof["aulas"])
+    elementos.extend([
+        Spacer(1, 12),
+        Paragraph("Horatividade semanal", estilos["Heading2"])
+    ])
+
+    if intervalos:
+        linhas_intervalos = [[
+            intervalo["dia"],
+            f'{intervalo["inicio"]} às {intervalo["fim"]}',
+            Paragraph(escape(intervalo["entre"]), celula),
+        ] for intervalo in intervalos]
+        elementos.append(tabela_pdf(
+            ["Dia", "Horário livre", "Entre as aulas"],
+            linhas_intervalos,
+            [80, 110, 600]
+        ))
+    else:
+        elementos.append(Paragraph(
+            "Sem intervalos livres entre aulas cadastradas.", estilos["Normal"]
+        ))
+
     return enviar_pdf(
         elementos,
         f"horario_{nome_arquivo(prof['nome'])}.pdf"
@@ -1124,6 +1436,27 @@ def horario_pdf_mensal():
                 Paragraph("Nenhuma aula neste mês.", estilos["Normal"])
             )
 
+        intervalos = calcular_horatividade([prof], prof["aulas"])
+        elementos.append(Paragraph(
+            "Horatividade semanal entre aulas", estilos["Heading3"]
+        ))
+        if intervalos:
+            linhas_intervalos = [[
+                intervalo["dia"],
+                f'{intervalo["inicio"]} às {intervalo["fim"]}',
+                Paragraph(escape(intervalo["entre"]), celula),
+            ] for intervalo in intervalos]
+            elementos.append(tabela_pdf(
+                ["Dia", "Horário livre", "Entre as aulas"],
+                linhas_intervalos,
+                [80, 110, 600]
+            ))
+        else:
+            elementos.append(Paragraph(
+                "Sem intervalos livres entre aulas cadastradas.",
+                estilos["Normal"]
+            ))
+
         elementos.append(Spacer(1, 14))
 
     arquivo = f"horario_mensal_{ano}-{numero_mes:02d}"
@@ -1144,6 +1477,41 @@ NOMES_DIAS = [
     "Domingo"
 ]
 
+@app.route("/ensalamento/pdf")
+def ensalamento_pdf():
+    aulas = buscar_aulas_pdf()
+    estilos, celula = estilo_celula()
+
+    linhas = []
+
+    for aula in aulas:
+        for dia in aula["dias"].split(", "):
+            linhas.append([
+                dia,
+                f'{aula["inicio"]} às {aula["fim"]}',
+                Paragraph(escape(aula["curso"]), celula),
+                Paragraph(escape(aula["materia"]), celula),
+                Paragraph(escape(aula["professor"]), celula),
+                aula["sala"]
+            ])
+
+    linhas.sort(key=lambda linha: (DIAS.index(linha[0]), linha[1]))
+
+    elementos = [
+        Paragraph("Ensalamento SENAI", estilos["Title"]),
+        Spacer(1, 12)
+    ]
+
+    if linhas:
+        elementos.append(tabela_pdf(
+            ["Dia", "Horário", "Curso", "UC", "Professor", "Sala"],
+            linhas,
+            [55, 90, 160, 160, 150, 80]
+        ))
+    else:
+        elementos.append(Paragraph("Nenhuma aula cadastrada.", estilos["Normal"]))
+
+    return enviar_pdf(elementos, "ensalamento.pdf")
 
 @app.route("/monitor")
 def monitor():

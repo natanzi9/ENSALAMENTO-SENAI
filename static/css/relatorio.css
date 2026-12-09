@@ -59,36 +59,46 @@ th {
     background: #f3f6fa;
     color: #4a5a72;
 }
-/* ----- botões de PDF ----- */
-.acoes {
+
+
+.pdf-controles {
     display: flex;
-    flex-wrap: wrap;
     gap: 16px;
     align-items: center;
+    flex-wrap: wrap;
 }
-.botao-pdf,
-.form-diario button {
-    background: #0a4c9a;
-    color: white;
-    border: 0;
-    border-radius: 6px;
-    padding: 12px 20px;
-    font-size: 15px;
-    font-weight: bold;
-    cursor: pointer;
-    text-decoration: none;
-}
-.botao-pdf:hover,
-.form-diario button:hover {
-    background: #083b78;
-}
-.form-diario {
+.pdf-controles form {
     display: flex;
+    align-items: center;
     gap: 8px;
+    flex-wrap: wrap;
 }
-.form-diario select {
-    padding: 10px;
-    font-size: 15px;
+.pdf-controles select,
+.pdf-controles input {
+    min-height: 40px;
+    padding: 8px 10px;
     border: 1px solid #d9e1ec;
     border-radius: 6px;
+    background: #fff;
+}
+.pdf-controles button,
+button {
+    min-height: 40px;
+    padding: 9px 14px;
+    border: 0;
+    border-radius: 6px;
+    background: #0a4c9a;
+    color: #fff;
+    font-weight: bold;
+    cursor: pointer;
+}
+.pdf-controles button:hover,
+button:hover {
+    background: #083b78;
+}
+@media (max-width: 760px) {
+    .topo { flex-wrap: wrap; padding: 16px; }
+    .topo nav { width: 100%; margin: 8px 0 0; flex-wrap: wrap; gap: 12px; }
+    main { padding: 16px; overflow-x: auto; }
+    .pdf-controles form { width: 100%; }
 }

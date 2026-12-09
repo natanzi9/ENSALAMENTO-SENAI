@@ -1,192 +1,193 @@
+/* salas.css - estilos só da página salas */
+
 body {
-  margin: 0;
-  font-family: Arial, sans-serif;
-  background: #f3f6fa;
-  color: #14233b;
+    margin: 0;
+    font-family: Arial, sans-serif;
+    background: #f3f6fa;
+    color: #14233b;
 }
 
+/* ----- barra de cima ----- */
 .topo {
-  background: #0a4c9a;
-  color: white;
-  padding: 16px 32px;
-  display: flex;
-  align-items: center;
-  gap: 12px;
+    background: #0a4c9a;
+    color: white;
+    padding: 16px 32px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
 }
-
 .topo nav {
-  margin-left: auto;
-  display: flex;
-  gap: 20px;
+    margin-left: auto;
+    display: flex;
+    gap: 20px;
 }
-
 .topo a {
-  color: white;
-  text-decoration: none;
+    color: white;
+    text-decoration: none;
 }
-
 .topo a:hover,
 .topo a.ativo {
-  text-decoration: underline;
+    text-decoration: underline;
 }
 
 main {
-  max-width: 1100px;
-  margin: 0 auto;
-  padding: 24px 32px;
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 24px 32px;
 }
 
+/* ----- caixas brancas ----- */
 .cartao {
-  background: white;
-  border: 1px solid #d9e1ec;
-  border-radius: 8px;
-  padding: 20px;
-  margin-bottom: 20px;
+    background: white;
+    border: 1px solid #d9e1ec;
+    border-radius: 8px;
+    padding: 20px;
+    margin-bottom: 20px;
 }
 
+/* ----- duas caixas lado a lado ----- */
 .colunas {
-  display: flex;
-  gap: 20px;
-  align-items: flex-start;
-}
-
-.colunas .cartao {
-  flex: 1;
-  min-width: 0;
-}
-
-label {
-  display: block;
-  font-weight: bold;
-  font-size: 14px;
-  margin-bottom: 12px;
-}
-
-input:not([type="checkbox"]),
-select {
-  display: block;
-  width: 100%;
-  box-sizing: border-box;
-  margin-top: 6px;
-  padding: 10px;
-  font-size: 15px;
-  border: 1px solid #d9e1ec;
-  border-radius: 6px;
-}
-
-button {
-  background: #0a4c9a;
-  color: white;
-  border: 0;
-  border-radius: 6px;
-  padding: 10px 14px;
-  font-size: 14px;
-  font-weight: bold;
-  cursor: pointer;
-}
-
-button:hover {
-  background: #083b78;
-}
-
-.dias {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-  margin-bottom: 12px;
-}
-
-.dia {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  font-weight: normal;
-}
-
-.dia input {
-  margin: 0;
-}
-
-table {
-  width: 100%;
-  border-collapse: collapse;
-}
-
-th,
-td {
-  text-align: left;
-  padding: 10px;
-  border-bottom: 1px solid #d9e1ec;
-  vertical-align: middle;
-}
-
-th {
-  background: #f3f6fa;
-  color: #4a5a72;
-}
-
-td form {
-  display: inline-block;
-  margin: 0 0 0 6px;
-}
-
-.btn-excluir {
-  background: #b42318;
-}
-
-.btn-excluir:hover {
-  background: #8f1c13;
-}
-
-#cancelarEdicaoAula {
-  margin-left: 8px;
-  background: #667085;
-}
-
-#cancelarEdicaoAula:hover {
-  background: #475467;
-}
-
-.aviso {
-  padding: 10px 14px;
-  margin-bottom: 16px;
-  border: 1px solid #f0c36d;
-  border-radius: 6px;
-  background: #fff8e6;
-  color: #704d00;
-}
-
-@media (max-width: 750px) {
-  .topo {
+    display: flex;
+    gap: 20px;
     align-items: flex-start;
-    flex-direction: column;
-    padding: 16px;
-  }
+}
+.colunas .cartao {
+    flex: 1;
+}
 
-  .topo nav {
-    margin-left: 0;
-    flex-wrap: wrap;
-    gap: 12px;
-  }
-
-  main {
-    padding: 16px;
-  }
-
-  .colunas {
-    flex-direction: column;
-  }
-
-  .colunas .cartao {
+/* ----- campos e botão ----- */
+label {
+    display: block;
+    font-weight: bold;
+    font-size: 14px;
+    margin-bottom: 12px;
+}
+input, select {
+    display: block;
     width: 100%;
     box-sizing: border-box;
-  }
-
-  .cartao {
-    overflow-x: auto;
-  }
-
-  table {
-    min-width: 650px;
-  }
+    margin-top: 6px;
+    padding: 10px;
+    font-size: 15px;
+    border: 1px solid #d9e1ec;
+    border-radius: 6px;
 }
+button {
+    background: #0a4c9a;
+    color: white;
+    border: 0;
+    border-radius: 6px;
+    padding: 12px 20px;
+    font-size: 15px;
+    font-weight: bold;
+    cursor: pointer;
+}
+button:hover {
+    background: #083b78;
+}
+
+/* ----- dias da semana ----- */
+.dias {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 12px;
+}
+.dia {
+    font-weight: normal;
+}
+.dia input {
+    display: inline;
+    width: auto;
+}
+
+/* ----- tabela ----- */
+table {
+    width: 100%;
+    border-collapse: collapse;
+}
+th, td {
+    text-align: left;
+    padding: 10px;
+    border-bottom: 1px solid #d9e1ec;
+}
+th {
+    background: #f3f6fa;
+    color: #4a5a72;
+}
+
+
+/* Ações de edição e exclusão */
+.acoes {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    min-width: 150px;
+}
+.acoes form {
+    margin: 0;
+}
+.acoes input {
+    min-width: 110px;
+}
+.botao-link {
+    display: inline-block;
+    background: #0a4c9a;
+    color: #fff;
+    text-decoration: none;
+    border-radius: 6px;
+    padding: 10px 14px;
+    font-weight: bold;
+    white-space: nowrap;
+}
+.botao-link:hover {
+    background: #083b78;
+}
+.botao-excluir {
+    background: #b42318;
+}
+.botao-excluir:hover {
+    background: #8f1b13;
+}
+.mensagem {
+    padding: 12px 14px;
+    border-radius: 6px;
+    margin: 0 0 12px;
+}
+.mensagem.ok {
+    color: #14532d;
+    background: #dcfce7;
+}
+.mensagem.erro, .mensagem.error {
+    color: #7f1d1d;
+    background: #fee2e2;
+}
+@media (max-width: 760px) {
+    .colunas {
+        display: block;
+    }
+    main {
+        padding: 16px;
+        overflow-x: auto;
+    }
+    .topo {
+        flex-wrap: wrap;
+        padding: 16px;
+    }
+    .topo nav {
+        width: 100%;
+        margin: 8px 0 0;
+        flex-wrap: wrap;
+        gap: 12px;
+    }
+}
+
+
+/* Formulário de edição de aula */
+.pagina-edicao { max-width: 760px; }
+.cartao-edicao h1 { margin-top: 0; }
+.campo-dias { border: 0; padding: 0; margin: 0 0 14px; }
+.campo-dias legend { font-weight: bold; font-size: 14px; margin-bottom: 8px; }
+.botoes-formulario { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 16px; }
+.botao-cancelar { background: #64748b; }
+.botao-cancelar:hover { background: #475569; }

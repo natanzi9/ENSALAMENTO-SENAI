@@ -40,6 +40,7 @@
         >
         {% endfor %}
       </div>
+
       <section class="cartao acoes">
         <form
           class="form-pdf"
@@ -70,6 +71,7 @@
           <button type="submit">PDF mensal</button>
         </form>
       </section>
+
       {% for prof in professores %}
       <section class="cartao">
         <h2 class="prof-titulo">
@@ -79,30 +81,58 @@
 
         {% if prof.aulas %}
         <table>
-          <tr>
-            <th>Dias</th>
-            <th>Horário</th>
-            <th>UC</th>
-            <th>Curso</th>
-            <th>Turno</th>
-            <th>Sala</th>
-          </tr>
-          {% for aula in prof.aulas %}
-          <tr>
-            <td>{{ aula.dias }}</td>
-            <td>{{ aula.inicio }} às {{ aula.fim }}</td>
-            <td>{{ aula.materia }}</td>
-            <td>{{ aula.curso }}</td>
-            <td>{{ aula.turno }}</td>
-            <td>{{ aula.sala }}</td>
-          </tr>
-          {% endfor %}
+          <thead>
+            <tr>
+              <th>Dias</th>
+              <th>Horário</th>
+              <th>UC</th>
+              <th>Curso</th>
+              <th>Turno</th>
+              <th>Sala</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for aula in prof.aulas %}
+            <tr>
+              <td>{{ aula.dias }}</td>
+              <td>{{ aula.inicio }} às {{ aula.fim }}</td>
+              <td>{{ aula.materia }}</td>
+              <td>{{ aula.curso }}</td>
+              <td>{{ aula.turno }}</td>
+              <td>{{ aula.sala }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
         </table>
         {% elif dia %}
         <p class="livre">Sem aulas na {{ dia }}.</p>
         {% else %}
         <p class="livre">Nenhuma aula cadastrada para este professor.</p>
         {% endif %}
+
+        <h3>Horatividade</h3>
+        <table>
+          <thead>
+            <tr>
+              <th>Dia</th>
+              <th>Horário livre</th>
+              <th>Entre as aulas</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for intervalo in prof.horatividade %}
+            <tr>
+              <td>{{ intervalo.dia }}</td>
+              <td>{{ intervalo.inicio }} às {{ intervalo.fim }}</td>
+              <td>{{ intervalo.entre }}</td>
+            </tr>
+            {% else %}
+            <tr>
+              <td colspan="3">Sem intervalos livres entre aulas cadastradas.</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
       </section>
       {% else %}
       <section class="cartao">

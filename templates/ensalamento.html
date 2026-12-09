@@ -1,82 +1,75 @@
 <!doctype html>
 <html lang="pt-BR">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Ensalamento - Ensalamento SENAI</title>
-    <link
-      rel="stylesheet"
-      href="{{ url_for('static', filename='css/ensalamento.css') }}"
-    />
-  </head>
 
-  <body>
-    <header class="topo">
-      <strong>SENAI</strong> Ensalamento
-      <nav>
-        <a href="{{ url_for('home') }}">Home</a>
-        <a href="{{ url_for('login') }}">Sair</a>
-      </nav>
-    </header>
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Ensalamento - Ensalamento SENAI</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/ensalamento.css') }}" />
+</head>
 
-    <main>
-      <h1>Ensalamento</h1>
-      <p>Veja qual professor fica em qual sala. Filtre por dia da semana.</p>
+<body>
+  <header class="topo">
+    <strong>SENAI</strong> Ensalamento
+    <nav>
+      <a href="{{ url_for('home') }}">Home</a>
+      <a href="{{ url_for('login') }}">Sair</a>
+    </nav>
+  </header>
 
-      <div class="filtros">
-        <a
-          class="filtro {% if not dia %}marcado{% endif %}"
-          href="{{ url_for('ensalamento') }}"
-          >Todos</a
-        >
-        {% for d in dias %}
-        <a
-          class="filtro {% if dia == d %}marcado{% endif %}"
-          href="{{ url_for('ensalamento', dia=d) }}"
-          >{{ d }}</a
-        >
-        {% endfor %}
-      </div>
-
-      {% for sala in salas %}
-      <section class="cartao">
-        <h2 class="sala-titulo">
-          {{ sala.nome }}
-          <span class="capacidade">{{ sala.capacidade }} alunos</span>
-        </h2>
-
-        {% if sala.aulas %}
-        <table>
-          <tr>
-            <th>Horário</th>
-            <th>Dias</th>
-            <th>Curso</th>
-            <th>UC</th>
-            <th>Professor</th>
-          </tr>
-          {% for aula in sala.aulas %}
-          <tr>
-            <td>{{ aula.inicio }} às {{ aula.fim }}</td>
-            <td>{{ aula.dias }}</td>
-            <td>{{ aula.curso }}</td>
-            <td>{{ aula.materia }}</td>
-            <td>{{ aula.professor }}</td>
-          </tr>
-          {% endfor %}
-        </table>
-        {% elif dia %}
-        <p class="livre">Sala livre na {{ dia }}.</p>
-        {% else %}
-        <p class="livre">Nenhuma aula cadastrada nesta sala.</p>
-        {% endif %}
-      </section>
-      {% else %}
-      <section class="cartao">
-        <p class="livre">
-          Nenhuma sala cadastrada. Cadastre em "Salas e horários".
-        </p>
-      </section>
+  <main>
+    <h1>Ensalamento</h1>
+    <p>Veja qual professor fica em qual sala. Filtre por dia da semana.</p>
+    <a href="{{ url_for('ensalamento_pdf') }}" class="botao">
+      Baixar ensalamento em PDF
+    </a>
+    <div class="filtros">
+      <a class="filtro {% if not dia %}marcado{% endif %}" href="{{ url_for('ensalamento') }}">Todos</a>
+      {% for d in dias %}
+      <a class="filtro {% if dia == d %}marcado{% endif %}" href="{{ url_for('ensalamento', dia=d) }}">{{ d }}</a>
       {% endfor %}
-    </main>
-  </body>
+    </div>
+
+    {% for sala in salas %}
+    <section class="cartao">
+      <h2 class="sala-titulo">
+        {{ sala.nome }}
+        <span class="capacidade">{{ sala.capacidade }} alunos</span>
+      </h2>
+
+      {% if sala.aulas %}
+      <table>
+        <tr>
+          <th>Horário</th>
+          <th>Dias</th>
+          <th>Curso</th>
+          <th>UC</th>
+          <th>Professor</th>
+        </tr>
+        {% for aula in sala.aulas %}
+        <tr>
+          <td>{{ aula.inicio }} às {{ aula.fim }}</td>
+          <td>{{ aula.dias }}</td>
+          <td>{{ aula.curso }}</td>
+          <td>{{ aula.materia }}</td>
+          <td>{{ aula.professor }}</td>
+        </tr>
+        {% endfor %}
+      </table>
+      {% elif dia %}
+      <p class="livre">Sala livre na {{ dia }}.</p>
+      {% else %}
+      <p class="livre">Nenhuma aula cadastrada nesta sala.</p>
+      {% endif %}
+    </section>
+    {% else %}
+    <section class="cartao">
+      <p class="livre">
+        Nenhuma sala cadastrada. Cadastre em "Salas e horários".
+      </p>
+    </section>
+    {% endfor %}
+  </main>
+</body>
+
 </html>
