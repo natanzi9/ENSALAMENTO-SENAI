@@ -257,16 +257,41 @@ document.addEventListener("DOMContentLoaded", () => {
   const cursoSelect = document.getElementById("cursoSelect");
   const professorSelect = document.getElementById("professorSelect");
   const opcoesUc = document.querySelectorAll(".uc-opcao");
-  const avisoUcs = document.getElementById("avisoUcs");
+  const semUcs = document.getElementById("semUcs");
+  const formAssociarUcs = document.getElementById("formAssociarUcs");
 
-  if (cursoSelect && professorSelect && avisoUcs) {
+  if (cursoSelect && professorSelect) {
     function atualizarVinculos() {
       const cursoId = cursoSelect.value;
-      let visiveis = 0;
 
+      Array.from(professorSelect.options).forEach((opcao) => {
+        if (!opcao.value) return;
+
+        const cursosDoProfessor = (opcao.dataset.cursoIds || "")
+          .split(",")
+          .map((id) => id.trim())
+          .filter((id) => id !== "");
+
+        const mostrar =
+          cursoId !== "" && cursosDoProfessor.includes(cursoId);
+
+        opcao.hidden = !mostrar;
+        opcao.disabled = !mostrar;
+      });
+
+      professorSelect.value = "";
+
+      let visiveis = 0;
       opcoesUc.forEach((opcao) => {
-        const pertenceAoCurso = cursoId !== "" && opcao.dataset.cursoId === cursoId;
-        opcao.hidden = !pertenceAoCurso;
+        const pertenceAoCurso =
+          cursoId !== "" && opcao.dataset.cursoId === cursoId;
+
+        opcao.style.setProperty(
+          "display",
+          pertenceAoCurso ? "block" : "none",
+          "important"
+        );
+
         if (pertenceAoCurso) {
           visiveis += 1;
         } else {
@@ -275,24 +300,70 @@ document.addEventListener("DOMContentLoaded", () => {
         }
       });
 
-      avisoUcs.textContent = cursoId
-        ? "Esse curso ainda não tem UCs cadastradas."
-        : "Selecione um curso para ver as UCs.";
-      avisoUcs.hidden = visiveis > 0;
-
-      Array.from(professorSelect.options).forEach((opcao) => {
-        if (opcao.value) {
-          opcao.hidden = cursoId !== "" && opcao.dataset.cursoId !== cursoId;
-        }
-      });
-
-      const selecionado = professorSelect.selectedOptions[0];
-      if (selecionado && selecionado.value && selecionado.dataset.cursoId !== cursoId) {
-        professorSelect.value = "";
+      if (semUcs) {
+        semUcs.style.display =
+          cursoId !== "" && visiveis === 0 ? "block" : "none";
       }
     }
 
     cursoSelect.addEventListener("change", atualizarVinculos);
     atualizarVinculos();
   }
+
+  if (formAssociarUcs && cursoSelect && professorSelect) {
+    formAssociarUcs.addEventListener("submit", (event) => {
+      if (!cursoSelect.value || !professorSelect.value) {
+        event.preventDefault();
+        window.alert("Selecione o curso e o professor.");
+        return;
+      }
+
+      const marcouUc =
+        formAssociarUcs.querySelectorAll('input[name="uc_ids"]:checked').length > 0;
+
+      if (!marcouUc) {
+        event.preventDefault();
+        window.alert("Marque pelo menos uma UC do curso.");
+      }
+    });
+  }
 });
+
+function editarProfessor(id, nome, categoria, cursoIds) {
+  const formulario = document.getElementById("formProfessor");
+  if (!formulario) return;
+
+  formulario.action = formulario.dataset.editarUrl.replace("999999", id);
+
+  document.getElementById("profNome").value = nome;
+  document.getElementById("profCategoria").value = categoria || "";
+
+  const ids = String(cursoIds || "")
+    .split(",")
+    .map((x) => x.trim())
+    .filter((x) => x !== "");
+
+  formulario
+    .querySelectorAll('input[name="curso_ids"]')
+    .forEach((cb) => {
+      cb.checked = ids.includes(cb.value);
+    });
+
+  document.getElementById("tituloFormulario").textContent = "Editar professor";
+  document.getElementById("botaoProfessor").textContent = "Salvar alterações";
+  document.getElementById("botaoCancelar").style.display = "inline-block";
+
+  formulario.scrollIntoView({ behavior: "smooth" });
+}
+
+function cancelarEdicao() {
+  const formulario = document.getElementById("formProfessor");
+  if (!formulario) return;
+
+  formulario.action = formulario.dataset.novoUrl || formulario.action;
+  formulario.reset();
+
+  document.getElementById("tituloFormulario").textContent = "Novo professor";
+  document.getElementById("botaoProfessor").textContent = "Salvar professor";
+  document.getElementById("botaoCancelar").style.display = "none";
+}
