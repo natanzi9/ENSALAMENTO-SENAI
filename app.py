@@ -1,5 +1,6 @@
 from io import BytesIO
 from datetime import date, datetime
+import os
 
 from flask import Flask, render_template, request, redirect, url_for, flash, send_file
 import mysql.connector
@@ -19,12 +20,11 @@ app.secret_key = "ensalamento-senai"
 
 def banco():
     return mysql.connector.connect(
-        host="localhost",
-        user="root",
-        password="",
-        database="ensalamento_senai"
+        host=os.getenv("DB_HOST", "localhost"),
+        user=os.getenv("DB_USER", "root"),
+        password=os.getenv("DB_PASSWORD", ""),
+        database=os.getenv("DB_NAME", "ensalamento_senai")
     )
-
 
 def calcular_horatividade(professores, aulas):
     """Retorna intervalos livres entre aulas seguidas de cada professor e dia."""

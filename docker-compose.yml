@@ -1,0 +1,39 @@
+version: "3.8"
+
+services:
+  db_ensalamento:
+    image: mysql:8.0
+    container_name: db_ensalamento
+    restart: always
+    environment:
+      MYSQL_ROOT_PASSWORD: "root"
+      MYSQL_DATABASE: ensalamento_senai
+    volumes:
+      - ./init.sql:/docker-entrypoint-initdb.d/01-init.sql
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -u root -proot --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 20s
+
+  web:
+    build: .
+    container_name: app_ensalamento
+    restart: always
+    ports:
+      - "5000:5000"
+    volumes:
+      - .:/app
+    environment:
+      DB_HOST: db_ensalamento
+      DB_USER: root
+      DB_PASSWORD: "root"
+      DB_NAME: ensalamento_senai
+    depends_on:
+      db_ensalamento:
+        condition: service_healthy
+
+volumes:
+  mysql_data:
