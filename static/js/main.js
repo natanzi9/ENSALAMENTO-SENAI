@@ -79,6 +79,56 @@ document.addEventListener("DOMContentLoaded", () => {
     const salvar = document.getElementById("botaoSalvarAula");
     const cancelar = document.getElementById("cancelarEdicaoAula");
     const campo = (nome) => formularioAula.querySelector(`[name="${nome}"]`);
+    const seletorProfessorAula = document.getElementById("aulaProfessorSelect");
+    const infoTurnoProfessor = document.getElementById("infoTurnoProfessor");
+    const inicioAulaInput = campo("inicio");
+    const fimAulaInput = campo("fim");
+
+    function atualizarInfoTurnoProfessor() {
+      if (!seletorProfessorAula || !infoTurnoProfessor) return;
+
+      const opcao = seletorProfessorAula.selectedOptions[0];
+      infoTurnoProfessor.classList.remove("aviso-turno-ok", "aviso-turno-alerta");
+
+      if (!opcao || !opcao.value) {
+        infoTurnoProfessor.hidden = true;
+        infoTurnoProfessor.textContent = "";
+        return;
+      }
+
+      const { categoria, turnoNome, turnoInicio, turnoFim } = opcao.dataset;
+      const inicio = inicioAulaInput?.value || "";
+      const fim = fimAulaInput?.value || "";
+
+      if (!turnoInicio || !turnoFim) {
+        if (categoria) {
+          infoTurnoProfessor.hidden = false;
+          infoTurnoProfessor.classList.add("aviso-turno-ok");
+          infoTurnoProfessor.textContent = `Categoria do professor: ${categoria}.`;
+        } else {
+          infoTurnoProfessor.hidden = true;
+          infoTurnoProfessor.textContent = "";
+        }
+        return;
+      }
+
+      infoTurnoProfessor.hidden = false;
+      const resumoTurno = `Turno do professor: ${turnoNome} (${turnoInicio} às ${turnoFim}).`;
+
+      if (inicio && fim && fim > inicio && (inicio < turnoInicio || fim > turnoFim)) {
+        infoTurnoProfessor.classList.add("aviso-turno-alerta");
+        infoTurnoProfessor.textContent = `${resumoTurno} Atenção: a aula (${inicio} às ${fim}) está fora do turno; caso não haja outra aula, a horatividade será exibida até o fim do turno (${turnoFim}).`;
+      } else if (inicio && !fim && (inicio < turnoInicio || inicio >= turnoFim)) {
+        infoTurnoProfessor.classList.add("aviso-turno-alerta");
+        infoTurnoProfessor.textContent = `${resumoTurno} Atenção: o horário inicial (${inicio}) está fora do turno.`;
+      } else if (inicio && fim && fim > inicio) {
+        infoTurnoProfessor.classList.add("aviso-turno-ok");
+        infoTurnoProfessor.textContent = `${resumoTurno} Horário dentro do turno.`;
+      } else {
+        infoTurnoProfessor.classList.add("aviso-turno-ok");
+        infoTurnoProfessor.textContent = resumoTurno;
+      }
+    }
 
     function carregarEdicao(botao) {
       formularioAula.action = formularioAula.dataset.editarUrl.replace(
@@ -101,12 +151,17 @@ document.addEventListener("DOMContentLoaded", () => {
       titulo.textContent = "Editar aula";
       salvar.textContent = "Salvar alterações";
       cancelar.hidden = false;
+      atualizarInfoTurnoProfessor();
       formularioAula.scrollIntoView({ behavior: "smooth", block: "center" });
     }
 
     document.querySelectorAll(".btn-editar-aula").forEach((botao) => {
       botao.addEventListener("click", () => carregarEdicao(botao));
     });
+
+    seletorProfessorAula?.addEventListener("change", atualizarInfoTurnoProfessor);
+    inicioAulaInput?.addEventListener("input", atualizarInfoTurnoProfessor);
+    fimAulaInput?.addEventListener("input", atualizarInfoTurnoProfessor);
 
     if (cancelar) {
       cancelar.addEventListener("click", () => {
@@ -115,6 +170,7 @@ document.addEventListener("DOMContentLoaded", () => {
         titulo.textContent = "Nova aula";
         salvar.textContent = "Salvar aula";
         cancelar.hidden = true;
+        atualizarInfoTurnoProfessor();
       });
     }
 
@@ -125,6 +181,8 @@ document.addEventListener("DOMContentLoaded", () => {
       );
       if (botao) carregarEdicao(botao);
     }
+
+    atualizarInfoTurnoProfessor();
   }
 
   // Calcula e avisa se a soma das cargas das UCs exceder a carga do curso.
@@ -336,7 +394,17 @@ function editarProfessor(id, nome, categoria, cursoIds) {
   formulario.action = formulario.dataset.editarUrl.replace("999999", id);
 
   document.getElementById("profNome").value = nome;
-  document.getElementById("profCategoria").value = categoria || "";
+  const selectCategoria = document.getElementById("profCategoria");
+  const valorCategoria = categoria || "";
+  selectCategoria.value = valorCategoria;
+  if (valorCategoria && selectCategoria.value !== valorCategoria) {
+    const opcaoCompativel = Array.from(selectCategoria.options).find((opcao) =>
+      opcao.value.startsWith(`${valorCategoria} (`)
+    );
+    if (opcaoCompativel) {
+      selectCategoria.value = opcaoCompativel.value;
+    }
+  }
 
   const ids = String(cursoIds || "")
     .split(",")

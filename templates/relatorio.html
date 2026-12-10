@@ -66,6 +66,36 @@
           {% endfor %}
         </table>
       </section>
+
+      <section class="cartao">
+        <h2>Horatividade dos professores</h2>
+        <table>
+          <thead>
+            <tr>
+              <th>Professor</th>
+              <th>Turno</th>
+              <th>Dia</th>
+              <th>Horário livre</th>
+              <th>Entre as aulas / Turno</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for intervalo in horatividade %}
+            <tr>
+              <td>{{ intervalo.professor }}</td>
+              <td>{{ intervalo.turno }}</td>
+              <td>{{ intervalo.dia }}</td>
+              <td>{{ intervalo.inicio }} às {{ intervalo.fim }}</td>
+              <td>{{ intervalo.entre }}</td>
+            </tr>
+            {% else %}
+            <tr>
+              <td colspan="5">Sem horatividade registrada para as aulas cadastradas.</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </section>
     </main>
   </body>
 </html>

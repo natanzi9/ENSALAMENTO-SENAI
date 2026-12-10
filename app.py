@@ -1,6 +1,7 @@
 from io import BytesIO
 from datetime import date, datetime
 import os
+import re
 
 from flask import Flask, render_template, request, redirect, url_for, flash, send_file
 import mysql.connector
@@ -13,9 +14,34 @@ from calendar import monthrange
 from xml.sax.saxutils import escape
 
 DIAS = ["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"]
+TURNOS_PROFESSOR = [
+    ("manhã/tarde", "07:00", "17:00"),
+    ("tarde/noite", "13:00", "22:30"),
+    ("integral", "08:00", "17:00"),
+]
 
 app = Flask(__name__)
 app.secret_key = "ensalamento-senai"
+
+
+def extrair_turno_professor(categoria):
+    """Retorna (nome_turno, inicio, fim) a partir da categoria do professor."""
+    if not categoria:
+        return None
+
+    texto = categoria.lower()
+    for nome_turno, inicio, fim in TURNOS_PROFESSOR:
+        nome_sem_acento = nome_turno.replace("ã", "a")
+        if nome_turno in texto or nome_sem_acento in texto:
+            return nome_turno, inicio, fim
+
+    correspondencia = re.search(
+        r"\((\d{2}:\d{2})\s*[àa]s\s*(\d{2}:\d{2})\)", texto
+    )
+    if correspondencia:
+        return "personalizado", correspondencia.group(1), correspondencia.group(2)
+
+    return None
 
 
 def banco():
@@ -27,11 +53,19 @@ def banco():
     )
 
 def calcular_horatividade(professores, aulas):
-    """Retorna intervalos livres entre aulas seguidas de cada professor e dia."""
+    """Retorna intervalos livres entre aulas e dentro do turno de cada professor e dia."""
     intervalos = []
 
     for professor in professores:
         professor_id = int(professor["id"])
+        turno_info = extrair_turno_professor(professor.get("categoria"))
+        turno_texto = (
+            f"{turno_info[0]} ({turno_info[1]} às {turno_info[2]})"
+            if turno_info
+            else (professor.get("categoria") or "-")
+        )
+        turno_inicio = turno_info[1] if turno_info else None
+        turno_fim = turno_info[2] if turno_info else None
 
         for dia in DIAS:
             aulas_do_dia = [
@@ -41,10 +75,24 @@ def calcular_horatividade(professores, aulas):
             ]
             aulas_do_dia.sort(key=lambda aula: (aula["inicio"], aula["fim"]))
 
-            if len(aulas_do_dia) < 2:
+            if not aulas_do_dia:
                 continue
 
-            aula_anterior = aulas_do_dia[0]
+            primeira_aula = aulas_do_dia[0]
+            if turno_inicio and turno_inicio < primeira_aula["inicio"]:
+                intervalos.append({
+                    "professor": professor["nome"],
+                    "turno": turno_texto,
+                    "dia": dia,
+                    "inicio": turno_inicio,
+                    "fim": primeira_aula["inicio"],
+                    "entre": (
+                        f'Início do turno ({turno_inicio}) até '
+                        f'{primeira_aula["materia"]}'
+                    )
+                })
+
+            aula_anterior = primeira_aula
             fim_anterior = aula_anterior["fim"]
 
             for aula_seguinte in aulas_do_dia[1:]:
@@ -53,6 +101,7 @@ def calcular_horatividade(professores, aulas):
                 if fim_anterior < inicio_seguinte:
                     intervalos.append({
                         "professor": professor["nome"],
+                        "turno": turno_texto,
                         "dia": dia,
                         "inicio": fim_anterior,
                         "fim": inicio_seguinte,
@@ -65,6 +114,19 @@ def calcular_horatividade(professores, aulas):
                 if aula_seguinte["fim"] > fim_anterior:
                     aula_anterior = aula_seguinte
                     fim_anterior = aula_seguinte["fim"]
+
+            if turno_fim and fim_anterior < turno_fim:
+                intervalos.append({
+                    "professor": professor["nome"],
+                    "turno": turno_texto,
+                    "dia": dia,
+                    "inicio": fim_anterior,
+                    "fim": turno_fim,
+                    "entre": (
+                        f'Após {aula_anterior["materia"]} até o fim do turno '
+                        f'({turno_fim})'
+                    )
+                })
 
     return intervalos
 
@@ -355,6 +417,7 @@ def professores():
             p.id,
             p.nome,
             p.categoria,
+            GROUP_CONCAT(DISTINCT pc.curso_id ORDER BY pc.curso_id) AS curso_ids,
             GROUP_CONCAT(DISTINCT c.nome ORDER BY c.nome SEPARATOR ', ') AS cursos,
             GROUP_CONCAT(DISTINCT u.nome ORDER BY u.nome SEPARATOR ', ') AS ucs
         FROM professores p
@@ -389,7 +452,8 @@ def professores():
         cursos=cursos,
         ucs=ucs,
         professores=lista_professores,
-        professores_vinculo=professores_vinculo
+        professores_vinculo=professores_vinculo,
+        turnos_professor=TURNOS_PROFESSOR
     )
 
 
@@ -601,12 +665,25 @@ def salas():
     cursor.execute("SELECT * FROM salas")
     lista_salas = cursor.fetchall()
 
-    cursor.execute("SELECT id, nome FROM professores")
+    cursor.execute("SELECT id, nome, categoria FROM professores ORDER BY nome")
     lista_professores = cursor.fetchall()
+    for professor in lista_professores:
+        turno_info = extrair_turno_professor(professor.get("categoria"))
+        if turno_info:
+            (
+                professor["turno_nome"],
+                professor["turno_inicio"],
+                professor["turno_fim"]
+            ) = turno_info
+        else:
+            professor["turno_nome"] = ""
+            professor["turno_inicio"] = ""
+            professor["turno_fim"] = ""
 
     cursor.execute("""
-        SELECT ucs.id, ucs.nome, cursos.nome AS curso
+        SELECT ucs.id, ucs.nome, cursos.nome AS curso, cursos.turno AS curso_turno
         FROM ucs JOIN cursos ON cursos.id = ucs.curso_id
+        ORDER BY cursos.nome, ucs.nome
     """)
 
     lista_ucs = cursor.fetchall()
@@ -774,19 +851,49 @@ def verificar_aula(
     return None
 
 
+def avisar_fora_do_turno(professor_id, inicio, fim):
+    """Emite aviso se o horário da aula estiver fora do turno do professor."""
+    con = banco()
+    cursor = con.cursor(dictionary=True)
+    cursor.execute(
+        "SELECT nome, categoria FROM professores WHERE id = %s",
+        (professor_id,)
+    )
+    professor = cursor.fetchone()
+    cursor.close()
+    con.close()
+
+    if not professor:
+        return
+
+    turno_info = extrair_turno_professor(professor.get("categoria"))
+    if not turno_info:
+        return
+
+    turno_nome, turno_inicio, turno_fim = turno_info
+    if inicio < turno_inicio or fim > turno_fim:
+        flash(
+            f"Aviso: a aula de {professor['nome']} ({inicio} às {fim}) está fora do "
+            f"turno {turno_nome} ({turno_inicio} às {turno_fim}). Caso não haja outra "
+            f"aula, a horatividade será exibida até o fim do turno ({turno_fim}).",
+            "aviso"
+        )
+
+
 @app.route("/aulas/nova", methods=["POST"])
 
 def nova_aula():
     dias_marcados = request.form.getlist("dias")
     sala_id = request.form["sala_id"]
+    professor_id = request.form["professor_id"]
     inicio = request.form["inicio"]
     fim = request.form["fim"]
 
     erro = verificar_aula(
-        dias_marcados, sala_id, request.form["professor_id"], inicio, fim
+        dias_marcados, sala_id, professor_id, inicio, fim
     )
     if erro:
-        flash(erro)
+        flash(erro, "erro")
         return redirect(url_for("salas"))
 
     con = banco()
@@ -798,7 +905,7 @@ def nova_aula():
         VALUES (%s, %s, %s, %s, %s, %s)
         """,
         (
-            request.form["professor_id"],
+            professor_id,
             request.form["uc_id"],
             sala_id,
             ", ".join(dias_marcados),
@@ -812,6 +919,7 @@ def nova_aula():
     con.close()
 
     flash("Aula cadastrada com sucesso.", "ok")
+    avisar_fora_do_turno(professor_id, inicio, fim)
     return redirect(url_for("salas"))
 
 
@@ -833,7 +941,7 @@ def editar_aula(aula_id):
             con.close()
             return "Aula não encontrada.", 404
 
-        cursor.execute("SELECT id, nome FROM professores ORDER BY nome")
+        cursor.execute("SELECT id, nome, categoria FROM professores ORDER BY nome")
         professores = cursor.fetchall()
         cursor.execute("""
             SELECT ucs.id, ucs.nome, cursos.nome AS curso
@@ -857,13 +965,14 @@ def editar_aula(aula_id):
 
     dias_marcados = request.form.getlist("dias")
     sala_id = request.form["sala_id"]
+    professor_id = request.form["professor_id"]
     inicio = request.form["inicio"]
     fim = request.form["fim"]
 
     erro = verificar_aula(
         dias_marcados,
         sala_id,
-        request.form["professor_id"],
+        professor_id,
         inicio,
         fim,
         ignorar_aula_id=aula_id
@@ -883,7 +992,7 @@ def editar_aula(aula_id):
         WHERE id = %s
         """,
         (
-            request.form["professor_id"],
+            professor_id,
             request.form["uc_id"],
             sala_id,
             ", ".join(dias_marcados),
@@ -898,6 +1007,7 @@ def editar_aula(aula_id):
     con.close()
 
     flash("Aula atualizada com sucesso.", "ok")
+    avisar_fora_do_turno(professor_id, inicio, fim)
     return redirect(url_for("salas"))
 
 
@@ -963,7 +1073,7 @@ def relatorio():
     con = banco()
     cursor = con.cursor(dictionary=True)
 
-    cursor.execute("SELECT id, nome FROM professores ORDER BY nome")
+    cursor.execute("SELECT id, nome, categoria FROM professores ORDER BY nome")
     lista_professores = cursor.fetchall()
 
     cursor.execute("""
@@ -1343,13 +1453,13 @@ def horario_pdf_professor():
             Paragraph(escape(intervalo["entre"]), celula),
         ] for intervalo in intervalos]
         elementos.append(tabela_pdf(
-            ["Dia", "Horário livre", "Entre as aulas"],
+            ["Dia", "Horário livre", "Entre as aulas / Turno"],
             linhas_intervalos,
             [80, 110, 600]
         ))
     else:
         elementos.append(Paragraph(
-            "Sem intervalos livres entre aulas cadastradas.", estilos["Normal"]
+            "Sem horatividade registrada para as aulas cadastradas.", estilos["Normal"]
         ))
 
     return enviar_pdf(
@@ -1438,7 +1548,7 @@ def horario_pdf_mensal():
 
         intervalos = calcular_horatividade([prof], prof["aulas"])
         elementos.append(Paragraph(
-            "Horatividade semanal entre aulas", estilos["Heading3"]
+            "Horatividade semanal", estilos["Heading3"]
         ))
         if intervalos:
             linhas_intervalos = [[
@@ -1447,13 +1557,13 @@ def horario_pdf_mensal():
                 Paragraph(escape(intervalo["entre"]), celula),
             ] for intervalo in intervalos]
             elementos.append(tabela_pdf(
-                ["Dia", "Horário livre", "Entre as aulas"],
+                ["Dia", "Horário livre", "Entre as aulas / Turno"],
                 linhas_intervalos,
                 [80, 110, 600]
             ))
         else:
             elementos.append(Paragraph(
-                "Sem intervalos livres entre aulas cadastradas.",
+                "Sem horatividade registrada para as aulas cadastradas.",
                 estilos["Normal"]
             ))
 

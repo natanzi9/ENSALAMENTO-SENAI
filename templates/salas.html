@@ -8,13 +8,14 @@
       rel="stylesheet"
       href="{{ url_for('static', filename='css/salas.css') }}"
     />
-    <script src="{{ url_for('static', filename='main.js') }}" defer></script>
+    <script src="{{ url_for('static', filename='js/main.js') }}" defer></script>
   </head>
 
   <body>
     <header class="topo">
       <strong>SENAI</strong> Ensalamento
       <nav>
+        <a href="{{ url_for('home') }}">Inicio</a>
         <a href="{{ url_for('cursos') }}">Cursos e UCs</a>
         <a href="{{ url_for('professores') }}">Professores</a>
         <a href="{{ url_for('salas') }}" class="ativo">Local e horários</a>
@@ -61,18 +62,28 @@
           >
             <label
               >Professor
-              <select name="professor_id" required>
+              <select id="aulaProfessorSelect" name="professor_id" required>
+                <option value="">Selecione um professor</option>
                 {% for professor in professores %}
-                <option value="{{ professor.id }}">{{ professor.nome }}</option>
+                <option
+                  value="{{ professor.id }}"
+                  data-categoria="{{ professor.categoria or '' }}"
+                  data-turno-nome="{{ professor.turno_nome }}"
+                  data-turno-inicio="{{ professor.turno_inicio }}"
+                  data-turno-fim="{{ professor.turno_fim }}"
+                >
+                  {{ professor.nome }}{% if professor.categoria %} — {{ professor.categoria }}{% endif %}
+                </option>
                 {% endfor %}
               </select>
             </label>
+            <div id="infoTurnoProfessor" class="aviso-turno" hidden></div>
             <label
               >UC (curso)
               <select name="uc_id" required>
                 {% for uc in ucs %}
                 <option value="{{ uc.id }}">
-                  {{ uc.nome }} ({{ uc.curso }})
+                  {{ uc.nome }} ({{ uc.curso }} — {{ uc.curso_turno }})
                 </option>
                 {% endfor %}
               </select>
@@ -110,21 +121,28 @@
 
       <section class="cartao">
         <h2>Horatividade dos professores</h2>
-        <p>Intervalos livres entre aulas já cadastradas, separados por dia.</p>
+        <p>Intervalos livres entre aulas e dentro do turno de cada professor, separados por dia.</p>
         <table>
           <thead>
-            <tr><th>Professor</th><th>Dia</th><th>Horário livre</th><th>Entre as aulas</th></tr>
+            <tr>
+              <th>Professor</th>
+              <th>Turno</th>
+              <th>Dia</th>
+              <th>Horário livre</th>
+              <th>Entre as aulas / Turno</th>
+            </tr>
           </thead>
           <tbody>
             {% for intervalo in horatividade %}
             <tr>
               <td>{{ intervalo.professor }}</td>
+              <td>{{ intervalo.turno }}</td>
               <td>{{ intervalo.dia }}</td>
               <td>{{ intervalo.inicio }} às {{ intervalo.fim }}</td>
               <td>{{ intervalo.entre }}</td>
             </tr>
             {% else %}
-            <tr><td colspan="4">Não há intervalos entre aulas cadastradas.</td></tr>
+            <tr><td colspan="5">Sem horatividade registrada para as aulas cadastradas.</td></tr>
             {% endfor %}
           </tbody>
         </table>

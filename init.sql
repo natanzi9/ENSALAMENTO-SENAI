@@ -22,7 +22,7 @@ CREATE TABLE professores (
     id INT AUTO_INCREMENT PRIMARY KEY,
     nome VARCHAR(100) NOT NULL,
     area VARCHAR(100) NOT NULL,    
-    categoria VARCHAR(50) NULL,
+    categoria VARCHAR(80) NULL,
     uc_id INT NULL,                
     FOREIGN KEY (uc_id) REFERENCES ucs(id)
 );

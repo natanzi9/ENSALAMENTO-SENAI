@@ -46,9 +46,9 @@
             Categoria e horário
             <select id="profCategoria" name="categoria" required>
               {% for tipo in ['Mensalista', 'Horista', 'RPA'] %}
-                {% for turno in ['manhã/tarde', 'tarde/noite'] %}
-                  <option value="{{ tipo }} - {{ turno }}">
-                    {{ tipo }} — {{ turno }}
+                {% for turno, inicio, fim in turnos_professor %}
+                  <option value="{{ tipo }} - {{ turno }} ({{ inicio }} às {{ fim }})">
+                    {{ tipo }} — {{ turno }} ({{ inicio }} às {{ fim }})
                   </option>
                 {% endfor %}
               {% endfor %}
