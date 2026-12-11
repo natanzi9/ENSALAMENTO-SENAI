@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Cronograma de Curso - Ensalamento SENAI</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/relatorio.css') }}" />
+  </head>
+  <body>
+    <header class="topo">
+      <strong>SENAI</strong> Ensalamento
+      <nav>
+        <a href="{{ url_for('home') }}">Início</a>
+        <a href="{{ url_for('cursos') }}">Cursos e UCs</a>
+        <a href="{{ url_for('professores') }}">Professores</a>
+        <a href="{{ url_for('salas') }}">Local e horários</a>
+        <a href="{{ url_for('organizador') }}">Organizador</a>
+        <a href="{{ url_for('cronograma_curso') }}" class="ativo">Cronograma</a>
+        <a href="{{ url_for('login') }}">Sair</a>
+      </nav>
+    </header>
+
+    <main>
+      <h1>Relatório de Cronograma de Curso</h1>
+      <p>
+        Selecione um curso ativo para visualizar todas as UCs, professores, salas e
+        datas atualizadas e gerar o relatório completo em PDF.
+      </p>
+
+      <section class="cartao pdf-controles">
+        <form method="get" action="{{ url_for('cronograma_curso') }}">
+          <select name="curso_id" required>
+            <option value="">Selecione um curso</option>
+            {% for c in cursos %}
+            <option value="{{ c.id }}" {% if curso_id == (c.id | string) %}selected{% endif %}>
+              {{ c.nome }} — {{ c.turno }} ({{ c.local_curso }}){% if not c.ativo %} [Encerrado]{% endif %}
+            </option>
+            {% endfor %}
+          </select>
+
+          <label style="display:flex; align-items:center; gap:6px; font-size:14px;">
+            <input
+              type="checkbox"
+              name="incluir_encerrados"
+              value="1"
+              {% if incluir_encerrados %}checked{% endif %}
+            />
+            Incluir cursos encerrados
+          </label>
+
+          <button type="submit">Pesquisar cronograma</button>
+
+          {% if dados %}
+          <a
+            href="{{ url_for('cronograma_curso_pdf', curso_id=dados.curso.id) }}"
+            style="display:inline-block; padding:10px 14px; background:#0a4c9a; color:#fff; border-radius:6px; text-decoration:none; font-weight:bold;"
+          >
+            Baixar PDF do Cronograma
+          </a>
+          {% endif %}
+        </form>
+      </section>
+
+      {% if dados %}
+      <section class="cartao">
+        <h2>{{ dados.curso.nome }}</h2>
+        <p>
+          <strong>Local:</strong> {{ dados.curso.local_curso }} |
+          <strong>Turno:</strong> {{ dados.curso.turno }} |
+          <strong>Carga horária:</strong> {{ dados.curso.carga }} h |
+          <strong>Data inicial:</strong> {{ dados.curso.data_inicio | data_br }} |
+          <strong>Data final:</strong> {{ dados.curso.data_fim | data_br }} |
+          <strong>Férias:</strong>
+          {% if dados.curso.tem_ferias %}
+            Sim ({{ dados.curso.ferias_inicio | data_br }} a {{ dados.curso.ferias_fim | data_br }})
+          {% else %}
+            Não
+          {% endif %}
+        </p>
+
+        <table>
+          <thead>
+            <tr>
+              <th>UC</th>
+              <th>Carga</th>
+              <th>Início</th>
+              <th>Fim</th>
+              <th>Professor(es)</th>
+              <th>Local / Sala</th>
+              <th>Dias</th>
+              <th>Horário</th>
+              <th>Encontros previstos</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for u in dados.ucs %}
+            <tr>
+              <td>{{ u.nome }}</td>
+              <td>{{ u.carga }} h</td>
+              <td>{{ u.data_inicio | data_br }}</td>
+              <td>{{ u.data_fim | data_br }}</td>
+              <td>{{ u.professores }}</td>
+              <td>{{ u.salas }}</td>
+              <td>{{ u.dias }}</td>
+              <td>{{ u.horarios }}</td>
+              <td>{{ u.qtd_encontros if u.qtd_encontros else "-" }}</td>
+            </tr>
+            {% else %}
+            <tr>
+              <td colspan="9">Nenhuma UC cadastrada para este curso.</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </section>
+
+      {% if dados.eventos %}
+      <section class="cartao">
+        <h2>Feriados / Eventos considerados</h2>
+        <table>
+          <thead>
+            <tr>
+              <th>Tipo</th>
+              <th>Descrição</th>
+              <th>Início</th>
+              <th>Fim</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for ev in dados.eventos %}
+            <tr>
+              <td>{{ ev.tipo }}</td>
+              <td>{{ ev.titulo }}</td>
+              <td>{{ ev.data_inicio | data_br }}</td>
+              <td>{{ ev.data_fim | data_br }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </section>
+      {% endif %}
+      {% endif %}
+    </main>
+  </body>
+</html>

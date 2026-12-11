@@ -15,6 +15,8 @@
         <a href="{{ url_for('cursos') }}" class="ativo">Cursos e UCs</a>
         <a href="{{ url_for('professores') }}">Professores</a>
         <a href="{{ url_for('salas') }}">Local e horários</a>
+        <a href="{{ url_for('organizador') }}">Organizador</a>
+        <a href="{{ url_for('cronograma_curso') }}">Cronograma</a>
         <a href="{{ url_for('login') }}">Sair</a>
       </nav>
     </header>
@@ -69,6 +71,28 @@
                 <option>Integral</option>
               </select>
             </label>
+            <div class="linha-datas">
+              <label>Data de início do curso
+                <input id="curso_data_inicio" type="date" name="data_inicio" />
+              </label>
+              <label>Data final do curso
+                <input id="curso_data_fim" type="date" name="data_fim" />
+              </label>
+            </div>
+            <label>Haverá férias no período?
+              <select id="curso_tem_ferias" name="tem_ferias">
+                <option value="0" selected>Não</option>
+                <option value="1">Sim</option>
+              </select>
+            </label>
+            <div class="linha-datas">
+              <label>Início das férias
+                <input id="curso_ferias_inicio" type="date" name="ferias_inicio" disabled />
+              </label>
+              <label>Fim das férias
+                <input id="curso_ferias_fim" type="date" name="ferias_fim" disabled />
+              </label>
+            </div>
             <div class="botoes-formulario">
               <button id="botaoCurso" type="submit">Salvar curso</button>
               <button id="cancelarEdicaoCurso" class="btn-secundario" type="button" hidden>Cancelar edição</button>
@@ -101,6 +125,14 @@
                 {% endfor %}
               </select>
             </label>
+            <div class="linha-datas">
+              <label>Data de início da UC
+                <input id="uc_data_inicio" type="date" name="data_inicio" />
+              </label>
+              <label>Data final da UC
+                <input id="uc_data_fim" type="date" name="data_fim" />
+              </label>
+            </div>
             <p id="avisoCargaUc" class="aviso-carga" role="alert" aria-live="polite" hidden></p>
             <div class="botoes-formulario">
               <button id="botaoUc" type="submit">Salvar UC</button>
@@ -132,7 +164,9 @@
                 <th>Curso</th>
                 <th>Local</th>
                 <th>Turno</th>
-                <th>Carga do curso</th>
+                <th>Carga</th>
+                <th>Período</th>
+                <th>Férias</th>
                 <th>UCs cadastradas</th>
                 <th>Ações</th>
               </tr>
@@ -144,6 +178,20 @@
                 <td>{{ curso.local_curso }}</td>
                 <td>{{ curso.turno }}</td>
                 <td>{{ curso.carga }} h</td>
+                <td>
+                  {% if curso.data_inicio or curso.data_fim %}
+                    {{ curso.data_inicio | data_br }} a {{ curso.data_fim | data_br }}
+                  {% else %}
+                    -
+                  {% endif %}
+                </td>
+                <td>
+                  {% if curso.tem_ferias %}
+                    Sim ({{ curso.ferias_inicio | data_br }} a {{ curso.ferias_fim | data_br }})
+                  {% else %}
+                    Não
+                  {% endif %}
+                </td>
                 <td>
                   {% for uc in ucs if uc.curso_id == curso.id %}
                     {{ uc.nome }} ({{ uc.carga }} h){% if not loop.last %}, {% endif %}
@@ -160,6 +208,11 @@
                     data-carga="{{ curso.carga }}"
                     data-turno="{{ curso.turno }}"
                     data-local="{{ curso.local_curso }}"
+                    data-data-inicio="{{ curso.data_inicio | data_iso }}"
+                    data-data-fim="{{ curso.data_fim | data_iso }}"
+                    data-tem-ferias="{{ 1 if curso.tem_ferias else 0 }}"
+                    data-ferias-inicio="{{ curso.ferias_inicio | data_iso }}"
+                    data-ferias-fim="{{ curso.ferias_fim | data_iso }}"
                   >Editar</button>
                   <form
                     method="post"
@@ -171,7 +224,7 @@
                 </td>
               </tr>
               {% else %}
-              <tr><td colspan="6">Nenhum curso cadastrado.</td></tr>
+              <tr><td colspan="8">Nenhum curso cadastrado.</td></tr>
               {% endfor %}
             </tbody>
           </table>
@@ -183,13 +236,20 @@
         <div class="tabela-responsiva">
           <table>
             <thead>
-              <tr><th>UC</th><th>Carga horária</th><th>Curso</th><th>Ações</th></tr>
+              <tr><th>UC</th><th>Carga horária</th><th>Período</th><th>Curso</th><th>Ações</th></tr>
             </thead>
             <tbody>
               {% for uc in ucs %}
               <tr>
                 <td>{{ uc.nome }}</td>
                 <td>{{ uc.carga }} h</td>
+                <td>
+                  {% if uc.data_inicio or uc.data_fim %}
+                    {{ uc.data_inicio | data_br }} a {{ uc.data_fim | data_br }}
+                  {% else %}
+                    -
+                  {% endif %}
+                </td>
                 <td>
                   {% for curso in cursos if curso.id == uc.curso_id %}
                     {{ curso.nome }}
@@ -205,6 +265,8 @@
                     data-nome="{{ uc.nome }}"
                     data-carga="{{ uc.carga }}"
                     data-curso-id="{{ uc.curso_id }}"
+                    data-data-inicio="{{ uc.data_inicio | data_iso }}"
+                    data-data-fim="{{ uc.data_fim | data_iso }}"
                   >Editar</button>
                   <form
                     method="post"
@@ -216,7 +278,66 @@
                 </td>
               </tr>
               {% else %}
-              <tr><td colspan="4">Nenhuma UC cadastrada.</td></tr>
+              <tr><td colspan="5">Nenhuma UC cadastrada.</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="cartao">
+        <h2>Feriados e eventos do calendário</h2>
+        <p>Datas cadastradas aqui são descontadas automaticamente no planejamento dos cursos e horários dos professores.</p>
+        <form method="post" action="{{ url_for('novo_evento') }}" class="form-evento">
+          <div class="linha-datas">
+            <label>Descrição
+              <input type="text" name="titulo" placeholder="Ex.: Feriado Nacional / Recesso" required />
+            </label>
+            <label>Tipo
+              <select name="tipo">
+                <option value="Feriado">Feriado</option>
+                <option value="Férias">Férias</option>
+                <option value="Evento">Evento</option>
+              </select>
+            </label>
+            <label>Curso (opcional)
+              <select name="curso_id">
+                <option value="">Todos os cursos</option>
+                {% for curso in cursos %}
+                <option value="{{ curso.id }}">{{ curso.nome }}</option>
+                {% endfor %}
+              </select>
+            </label>
+            <label>Início
+              <input type="date" name="data_inicio" required />
+            </label>
+            <label>Fim
+              <input type="date" name="data_fim" />
+            </label>
+          </div>
+          <button type="submit">Adicionar feriado/evento</button>
+        </form>
+
+        <div class="tabela-responsiva" style="margin-top: 16px;">
+          <table>
+            <thead>
+              <tr><th>Descrição</th><th>Tipo</th><th>Abrangência</th><th>Período</th><th>Ações</th></tr>
+            </thead>
+            <tbody>
+              {% for ev in eventos %}
+              <tr>
+                <td>{{ ev.titulo }}</td>
+                <td>{{ ev.tipo }}</td>
+                <td>{{ ev.curso_nome or "Todos os cursos" }}</td>
+                <td>{{ ev.data_inicio | data_br }} a {{ ev.data_fim | data_br }}</td>
+                <td class="acoes-tabela">
+                  <form method="post" action="{{ url_for('excluir_evento', evento_id=ev.id) }}" data-confirm="Excluir este feriado/evento?">
+                    <button class="btn-excluir" type="submit">Excluir</button>
+                  </form>
+                </td>
+              </tr>
+              {% else %}
+              <tr><td colspan="5">Nenhum feriado ou evento cadastrado.</td></tr>
               {% endfor %}
             </tbody>
           </table>

@@ -1,0 +1,16 @@
+*Gerenciar professores* : Criar mais uma interface nº5 pode dar o nome de *Organizador de Grade e UCs*, essa parte ficará responsável por mostrar todos os professores que estão livres naquele do seu turno (Manha/Tarde, Tarde/Noite), que poderá assumir o Curso e UC que esta sem professor. E que apos eu salvar essa informação ja seja atribuida nos relatorios a aula, horario nos dias que o professor foi inserido. o ideal seria o seguinte por exemplo: "O curso de DS que é quarta e quinta a noite das 19:00 ate as 22:30 que era o prof Alvaro ele saiu do Senai para vender arte na praia, quando eu excluo o professor do curso que ele estava atrelado, nesse novo painel aparecerá ja filtrado esse (e demais cursos que estão sem professor) para aquela UC e demais UCs do curso que ESTÃO EM VIGOR ou seja Cursos que estão acontecendo e ficaram "orfãos de professor" apareça uma tabela já filtrada de professores indiferentes da area de atuação que estão livre nesses dias e horarios.. o sistema vai fazer uma comparação de tabelas e vai trazer os professores ativos e que estarão livres para assumir a turma... Ai quando eu seleciono esse professor que estava vago ja atrela ele esse cursor e UC's que assumiu, lembrando do que um curso pode ter vários professores, ou seja, o Alvaro ele daria o curso inteiro, porem como ele saiu e tem a UC de Implementação de Sistemas e outra UC de Banco de Dados, eu posso selecionar qualquer professor para dar continuidade na UC (e o sistema vai aceitar isso), posso selecionar somente um professor para tocar essas 2 UCs ou adicionar um professor para tocar uma UC e dai quando terminar ele fica livre e outro professor para dar a outra UC. Dai quando eu faço isso la na pagina de cadastro do professor aparecerá ele dentro curso e a UC que ele foi atrelado para sair certinho nos relatórios.
+
+*novo curso:*
+inicio e fim de curso com férias... Na pagina que eu estou cadastrando a UC, tenha data de inicio e fim (ex.: 10/02/2027 - 15/12/2028 - com ferias - ouuu 10/02/2027 - 10/04/2027 um curso rapido sem ferias)... e devera perguntar se haverá férias no período se for marcado que SIM ai vai liberar o campo de edição para colocar o período, caso a pessoa marque NÃO o campo deverá ficar bloqueado para edição, e carga horaria das UCs nesse casso nao precisa ser realizado calculo nenhum demonstrado a unica regra é que o professor nao pode ter mais aulas depois da data final da ultima UC. Eu observei que o calendário ja se soma a quantidade de horas por dia + dias da semana semana e ele para ate o fim da carga horaria total da UC. Pode-se utilizar deste mesmo recurso para fazer todo o planejamento do curso respeitando data final e inicial incluso periodo de ferias, feriados e demais eventos.
+
+*Relatorio de Cronograma de curso*:
+ criar um novo template 6 
+Gerar PDF do Curso inteiro contemplando todas as UCs, Professores, Local/Sala, Com a sua data inicial e final do curso. Lembrando que se alterar algum dado , seja de professor ou UC, O local de sala,  deverá aparecer quando eu gerar uma nova pesquisa. Eu seleciono o curso que está ativo e gero o relatorio.
+
+*horario dos prefessores:*
+Gerar o pdf que eu possa selecionar o professor e que eu possa fazer a busca personalizada do periodo. ou perquisa fixa com dia, semana, mes e ano daquele professor.
+
+
+
+
+

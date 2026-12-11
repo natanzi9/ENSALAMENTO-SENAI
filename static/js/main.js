@@ -13,6 +13,25 @@ document.addEventListener("DOMContentLoaded", () => {
     const campo = (nome) => formularioCurso.querySelector(`[name="${nome}"]`);
     const botaoSalvar = document.getElementById("botaoCurso");
     const botaoCancelar = document.getElementById("cancelarEdicaoCurso");
+    const selectFerias = document.getElementById("curso_tem_ferias");
+    const feriasInicio = document.getElementById("curso_ferias_inicio");
+    const feriasFim = document.getElementById("curso_ferias_fim");
+
+    function atualizarCamposFerias() {
+      if (!selectFerias || !feriasInicio || !feriasFim) return;
+      const habilitar = selectFerias.value === "1";
+      feriasInicio.disabled = !habilitar;
+      feriasFim.disabled = !habilitar;
+      feriasInicio.required = habilitar;
+      feriasFim.required = habilitar;
+      if (!habilitar) {
+        feriasInicio.value = "";
+        feriasFim.value = "";
+      }
+    }
+
+    selectFerias?.addEventListener("change", atualizarCamposFerias);
+    atualizarCamposFerias();
 
     document.querySelectorAll(".btn-editar-curso").forEach((botao) => {
       botao.addEventListener("click", () => {
@@ -24,6 +43,16 @@ document.addEventListener("DOMContentLoaded", () => {
         campo("carga").value = botao.dataset.carga;
         campo("turno").value = botao.dataset.turno;
         campo("local_curso").value = botao.dataset.local;
+        if (campo("data_inicio")) campo("data_inicio").value = botao.dataset.dataInicio || "";
+        if (campo("data_fim")) campo("data_fim").value = botao.dataset.dataFim || "";
+        if (selectFerias) {
+          selectFerias.value = botao.dataset.temFerias === "1" ? "1" : "0";
+          atualizarCamposFerias();
+          if (selectFerias.value === "1") {
+            feriasInicio.value = botao.dataset.feriasInicio || "";
+            feriasFim.value = botao.dataset.feriasFim || "";
+          }
+        }
         botaoSalvar.textContent = "Salvar alterações";
         botaoCancelar.hidden = false;
         formularioCurso.scrollIntoView({ behavior: "smooth", block: "center" });
@@ -35,6 +64,7 @@ document.addEventListener("DOMContentLoaded", () => {
       formularioCurso.action = formularioCurso.dataset.novaUrl;
       botaoSalvar.textContent = "Salvar curso";
       botaoCancelar.hidden = true;
+      atualizarCamposFerias();
     });
   }
 
@@ -55,6 +85,8 @@ document.addEventListener("DOMContentLoaded", () => {
         campo("nome").value = botao.dataset.nome;
         campo("carga").value = botao.dataset.carga;
         campo("curso_id").value = botao.dataset.cursoId;
+        if (campo("data_inicio")) campo("data_inicio").value = botao.dataset.dataInicio || "";
+        if (campo("data_fim")) campo("data_fim").value = botao.dataset.dataFim || "";
         botaoSalvar.textContent = "Salvar alterações";
         botaoCancelar.hidden = false;
         atualizarAvisoCargaUc();
@@ -384,6 +416,28 @@ document.addEventListener("DOMContentLoaded", () => {
         window.alert("Marque pelo menos uma UC do curso.");
       }
     });
+  }
+
+  // Alternar campos do filtro de período na página Horário dos professores.
+  const tipoPeriodoSelect = document.getElementById("tipoPeriodoSelect");
+  const formPdfPeriodo = document.getElementById("formPdfPeriodo");
+  if (tipoPeriodoSelect && formPdfPeriodo) {
+    const grupos = formPdfPeriodo.querySelectorAll(".campo-periodo-grupo");
+
+    function atualizarCamposPeriodo() {
+      const tipo = tipoPeriodoSelect.value;
+      grupos.forEach((grupo) => {
+        const ativo = (grupo.dataset.tipos || "").split(",").includes(tipo);
+        grupo.hidden = !ativo;
+        grupo.querySelectorAll("input").forEach((inp) => {
+          inp.disabled = !ativo;
+          inp.required = ativo;
+        });
+      });
+    }
+
+    tipoPeriodoSelect.addEventListener("change", atualizarCamposPeriodo);
+    atualizarCamposPeriodo();
   }
 });
 

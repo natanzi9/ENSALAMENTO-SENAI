@@ -7,7 +7,12 @@ CREATE TABLE cursos (
     nome VARCHAR(100) NOT NULL,
     carga INT NOT NULL,
     turno VARCHAR(20) NOT NULL,
-    local_curso varchar(20) NOT NULL
+    local_curso varchar(20) NOT NULL,
+    data_inicio DATE NULL,
+    data_fim DATE NULL,
+    tem_ferias TINYINT(1) NOT NULL DEFAULT 0,
+    ferias_inicio DATE NULL,
+    ferias_fim DATE NULL
 );
 
 CREATE TABLE ucs (
@@ -15,6 +20,8 @@ CREATE TABLE ucs (
     nome VARCHAR(100) NOT NULL,
     carga INT NOT NULL,
     curso_id INT NOT NULL,
+    data_inicio DATE NULL,
+    data_fim DATE NULL,
     FOREIGN KEY (curso_id) REFERENCES cursos(id)
 );
 
@@ -22,7 +29,7 @@ CREATE TABLE professores (
     id INT AUTO_INCREMENT PRIMARY KEY,
     nome VARCHAR(100) NOT NULL,
     area VARCHAR(100) NOT NULL,    
-    categoria VARCHAR(50) NULL,
+    categoria VARCHAR(80) NULL,
     uc_id INT NULL,                
     FOREIGN KEY (uc_id) REFERENCES ucs(id)
 );
@@ -46,13 +53,23 @@ CREATE TABLE salas (
 
 CREATE TABLE aulas (
     id INT AUTO_INCREMENT PRIMARY KEY,
-    professor_id INT NOT NULL,
+    professor_id INT NULL,
     uc_id INT NOT NULL,
     sala_id INT NOT NULL,
     dias VARCHAR(50) NOT NULL,          
     inicio TIME NOT NULL,
     fim TIME NOT NULL,
-    FOREIGN KEY (professor_id) REFERENCES professores(id),
+    FOREIGN KEY (professor_id) REFERENCES professores(id) ON DELETE SET NULL,
     FOREIGN KEY (uc_id) REFERENCES ucs(id),
     FOREIGN KEY (sala_id) REFERENCES salas(id)
-);  
+);
+
+CREATE TABLE IF NOT EXISTS eventos_calendario (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    titulo VARCHAR(120) NOT NULL,
+    tipo VARCHAR(30) NOT NULL DEFAULT 'Feriado',
+    data_inicio DATE NOT NULL,
+    data_fim DATE NOT NULL,
+    curso_id INT NULL,
+    FOREIGN KEY (curso_id) REFERENCES cursos(id) ON DELETE CASCADE
+);

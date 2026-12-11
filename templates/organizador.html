@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Organizador de Grade e UCs - Ensalamento SENAI</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/cursos.css') }}" />
+    <script src="{{ url_for('static', filename='js/main.js') }}" defer></script>
+  </head>
+  <body>
+    <header class="topo">
+      <strong>SENAI</strong> Ensalamento
+      <nav>
+        <a href="{{ url_for('home') }}">Início</a>
+        <a href="{{ url_for('cursos') }}">Cursos e UCs</a>
+        <a href="{{ url_for('professores') }}">Professores</a>
+        <a href="{{ url_for('salas') }}">Local e horários</a>
+        <a href="{{ url_for('organizador') }}" class="ativo">Organizador</a>
+        <a href="{{ url_for('cronograma_curso') }}">Cronograma</a>
+        <a href="{{ url_for('login') }}">Sair</a>
+      </nav>
+    </header>
+
+    <main>
+      <h1>Organizador de Grade e UCs</h1>
+      <p>
+        Veja cursos em vigor que ficaram sem professor em alguma UC e encontre
+        professores ativos e livres no turno compatível, independente da área de atuação.
+      </p>
+
+      {% with mensagens = get_flashed_messages(with_categories=true) %}
+        {% if mensagens %}
+          <div class="mensagens">
+            {% for categoria, mensagem in mensagens %}
+            <p class="mensagem {{ categoria }}">{{ mensagem }}</p>
+            {% endfor %}
+          </div>
+        {% endif %}
+      {% endwith %}
+
+      <section class="cartao">
+        <h2>Filtrar cursos em vigor</h2>
+        <form method="get" action="{{ url_for('organizador') }}" class="linha-datas">
+          <label>Curso
+            <select name="curso_id">
+              <option value="">Todos os cursos em vigor</option>
+              {% for c in cursos %}
+              <option value="{{ c.id }}" {% if curso_filtro == (c.id | string) %}selected{% endif %}>
+                {{ c.nome }} ({{ c.turno }}){% if not c.ativo %} — Encerrado{% endif %}
+              </option>
+              {% endfor %}
+            </select>
+          </label>
+          <label style="display:flex; align-items:center; gap:8px; margin-top: 22px; font-weight:normal;">
+            <input
+              type="checkbox"
+              name="mostrar_encerrados"
+              value="1"
+              {% if mostrar_encerrados %}checked{% endif %}
+              style="width:auto; margin:0;"
+            />
+            Mostrar também cursos encerrados
+          </label>
+          <div style="align-self: flex-end; margin-bottom: 12px;">
+            <button type="submit">Filtrar</button>
+          </div>
+        </form>
+      </section>
+
+      <section class="cartao">
+        <h2>UCs / Aulas sem professor (cursos em vigor)</h2>
+        {% if aulas_orfas %}
+          {% for aula in aulas_orfas %}
+          <div class="cartao" style="background: #f8fafc; margin-bottom: 16px;">
+            <h3 style="margin-top: 0;">
+              {{ aula.curso_nome }} — {{ aula.uc_nome }}
+            </h3>
+            <p style="margin: 6px 0 12px; color: #4a5a72;">
+              <strong>Turno do curso:</strong> {{ aula.curso_turno }} |
+              <strong>Sala:</strong> {{ aula.sala }} |
+              <strong>Dias:</strong> {{ aula.dias }} |
+              <strong>Horário:</strong> {{ aula.inicio }} às {{ aula.fim }} |
+              <strong>Período da UC:</strong> {{ aula.periodo_inicio | data_br }} a {{ aula.periodo_fim | data_br }}
+            </p>
+
+            {% if aula.professores_livres %}
+              <div class="tabela-responsiva">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Professor livre</th>
+                      <th>Turno / Categoria</th>
+                      <th>Cursos atuais</th>
+                      <th>Ação</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {% for prof in aula.professores_livres %}
+                    <tr>
+                      <td>{{ prof.nome }}</td>
+                      <td>{{ prof.turno_resumo }}</td>
+                      <td>{{ prof.cursos_atuais or "Sem curso vinculado" }}</td>
+                      <td class="acoes-tabela">
+                        <form method="post" action="{{ url_for('organizador_atribuir') }}" style="margin:0;">
+                          <input type="hidden" name="aula_id" value="{{ aula.id }}" />
+                          <input type="hidden" name="professor_id" value="{{ prof.id }}" />
+                          <button type="submit">Atribuir à UC</button>
+                        </form>
+                      </td>
+                    </tr>
+                    {% endfor %}
+                  </tbody>
+                </table>
+              </div>
+            {% else %}
+              <p class="mensagem erro">
+                Nenhum professor ativo está livre e compatível com o turno/horário desta aula no momento.
+              </p>
+            {% endif %}
+          </div>
+          {% endfor %}
+
+          {% for bloco in cursos_com_orfas %}
+            {% if bloco.aulas_orfas | length > 1 %}
+            <div class="cartao" style="border-color: #0a4c9a;">
+              <h3 style="margin-top: 0;">
+                Atribuir um professor a múltiplas UCs órfãs — {{ bloco.curso.nome }}
+              </h3>
+              <form method="post" action="{{ url_for('organizador_atribuir_lote') }}">
+                <p style="font-weight:bold; font-size:14px; margin-bottom:8px;">
+                  Selecione as UCs órfãs que o professor vai assumir:
+                </p>
+                {% for a in bloco.aulas_orfas %}
+                <label style="display:flex; align-items:center; gap:8px; font-weight:normal; margin-bottom:6px;">
+                  <input type="checkbox" name="aula_ids" value="{{ a.id }}" style="width:auto; margin:0;" />
+                  {{ a.uc_nome }} ({{ a.dias }} | {{ a.inicio }} às {{ a.fim }} | {{ a.periodo_inicio | data_br }} a {{ a.periodo_fim | data_br }})
+                </label>
+                {% endfor %}
+                <label style="margin-top: 12px;">
+                  Professor que assumirá as UCs marcadas
+                  <select name="professor_id" required>
+                    <option value="">Selecione um professor</option>
+                    {% for p in bloco.professores_todos %}
+                    <option value="{{ p.id }}">{{ p.nome }} — {{ p.turno_resumo }}</option>
+                    {% endfor %}
+                  </select>
+                </label>
+                <button type="submit">Atribuir UCs selecionadas</button>
+              </form>
+            </div>
+            {% endif %}
+          {% endfor %}
+        {% else %}
+          <p>Nenhuma aula sem professor encontrada para os cursos filtrados.</p>
+        {% endif %}
+      </section>
+
+      {% if ucs_sem_aula %}
+      <section class="cartao">
+        <h2>UCs de cursos em vigor ainda sem aula cadastrada</h2>
+        <p>Você pode definir sala, dias, horário e um professor livre diretamente por aqui.</p>
+        {% for uc in ucs_sem_aula %}
+        <form method="post" action="{{ url_for('organizador_criar_e_atribuir') }}" class="cartao" style="background:#f8fafc;">
+          <input type="hidden" name="uc_id" value="{{ uc.uc_id }}" />
+          <input type="hidden" name="curso_id" value="{{ uc.curso_id }}" />
+          <h3 style="margin-top:0;">{{ uc.curso_nome }} — {{ uc.uc_nome }} ({{ uc.uc_carga }} h)</h3>
+          <p style="margin: 4px 0 12px; color:#4a5a72;">
+            Turno: {{ uc.curso_turno }} | Período: {{ (uc.uc_data_inicio or uc.curso_data_inicio) | data_br }} a {{ (uc.uc_data_fim or uc.curso_data_fim) | data_br }}
+          </p>
+          <div class="linha-datas">
+            <label>Professor compatível com o turno
+              <select name="professor_id" required>
+                <option value="">Selecione</option>
+                {% for p in uc.professores_compativeis %}
+                <option value="{{ p.id }}">{{ p.nome }} — {{ p.turno_resumo }}</option>
+                {% endfor %}
+              </select>
+            </label>
+            <label>Sala
+              <select name="sala_id" required>
+                {% for s in salas %}
+                <option value="{{ s.id }}">{{ s.nome }}</option>
+                {% endfor %}
+              </select>
+            </label>
+            <label>Início
+              <input type="time" name="inicio" required />
+            </label>
+            <label>Fim
+              <input type="time" name="fim" required />
+            </label>
+          </div>
+          <div style="display:flex; gap:12px; flex-wrap:wrap; margin-bottom:12px;">
+            {% for d in dias %}
+            <label style="display:flex; align-items:center; gap:4px; font-weight:normal; margin:0;">
+              <input type="checkbox" name="dias" value="{{ d }}" style="width:auto; margin:0;" /> {{ d }}
+            </label>
+            {% endfor %}
+          </div>
+          <button type="submit">Criar aula e atribuir professor</button>
+        </form>
+        {% endfor %}
+      </section>
+      {% endif %}
+
+      <section class="cartao">
+        <h2>Grade atual de aulas em vigor (liberar / substituir professor)</h2>
+        <div class="tabela-responsiva">
+          <table>
+            <thead>
+              <tr>
+                <th>Curso</th>
+                <th>UC</th>
+                <th>Professor atual</th>
+                <th>Sala</th>
+                <th>Dias</th>
+                <th>Horário</th>
+                <th>Ações</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for aula in aulas_atribuidas %}
+              <tr>
+                <td>{{ aula.curso_nome }}</td>
+                <td>{{ aula.uc_nome }}</td>
+                <td>{{ aula.professor_nome }}</td>
+                <td>{{ aula.sala }}</td>
+                <td>{{ aula.dias }}</td>
+                <td>{{ aula.inicio }} às {{ aula.fim }}</td>
+                <td class="acoes-tabela">
+                  <form
+                    method="post"
+                    action="{{ url_for('organizador_desvincular_aula', aula_id=aula.id) }}"
+                    data-confirm="Liberar este professor desta UC? A aula ficará órfã para você selecionar um substituto."
+                    style="margin:0;"
+                  >
+                    <button class="btn-excluir" type="submit">Remover professor da UC</button>
+                  </form>
+                </td>
+              </tr>
+              {% else %}
+              <tr><td colspan="7">Nenhuma aula atribuída nos cursos filtrados.</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </body>
+</html>

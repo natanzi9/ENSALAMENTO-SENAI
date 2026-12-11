@@ -8,6 +8,7 @@
       rel="stylesheet"
       href="{{ url_for('static', filename='css/horarios.css') }}"
     />
+    <script src="{{ url_for('static', filename='js/main.js') }}" defer></script>
   </head>
 
   <body>
@@ -41,34 +42,86 @@
         {% endfor %}
       </div>
 
-      <section class="cartao acoes">
+      <section class="cartao acoes-periodo">
+        <h2>Gerar PDF por professor e período</h2>
+        <form
+          id="formPdfPeriodo"
+          class="form-pdf-periodo"
+          method="get"
+          action="{{ url_for('horario_pdf_periodo') }}"
+        >
+          <div class="campos-periodo">
+            <label>
+              Professor
+              <select name="professor_id">
+                <option value="">Todos os professores</option>
+                {% for prof in professores %}
+                <option value="{{ prof.id }}">{{ prof.nome }}</option>
+                {% endfor %}
+              </select>
+            </label>
+
+            <label>
+              Tipo de busca
+              <select id="tipoPeriodoSelect" name="tipo_periodo" required>
+                <option value="dia">Fixa — Dia específico</option>
+                <option value="semana">Fixa — Semana</option>
+                <option value="mes" selected>Fixa — Mês</option>
+                <option value="ano">Fixa — Ano</option>
+                <option value="personalizado">Busca personalizada (período)</option>
+              </select>
+            </label>
+
+            <label class="campo-periodo-grupo" data-tipos="dia" hidden>
+              Data (dia)
+              <input type="date" name="data_dia" />
+            </label>
+
+            <label class="campo-periodo-grupo" data-tipos="semana" hidden>
+              Qualquer data da semana
+              <input type="date" name="data_semana" />
+            </label>
+
+            <label class="campo-periodo-grupo" data-tipos="mes">
+              Mês / Ano
+              <input type="month" name="mes" />
+            </label>
+
+            <label class="campo-periodo-grupo" data-tipos="ano" hidden>
+              Ano
+              <input type="number" name="ano" min="2020" max="2099" placeholder="Ex.: 2027" />
+            </label>
+
+            <label class="campo-periodo-grupo" data-tipos="personalizado" hidden>
+              Data inicial
+              <input type="date" name="data_inicio" />
+            </label>
+
+            <label class="campo-periodo-grupo" data-tipos="personalizado" hidden>
+              Data final
+              <input type="date" name="data_fim" />
+            </label>
+          </div>
+
+          <div class="botoes-pdf">
+            <button type="submit">Gerar PDF do período</button>
+          </div>
+        </form>
+
+        <hr class="divisor-pdf" />
+
         <form
           class="form-pdf"
           method="get"
           action="{{ url_for('horario_pdf_professor') }}"
         >
           <select name="professor_id" required>
-            <option value="">Escolha o professor</option>
+            <option value="">Escolha o professor (grade semanal fixa)</option>
             {% for prof in professores %}
             <option value="{{ prof.id }}">{{ prof.nome }}</option>
             {% endfor %}
           </select>
-          <button type="submit">PDF do professor</button>
-        </form>
-
-        <form
-          class="form-pdf"
-          method="get"
-          action="{{ url_for('horario_pdf_mensal') }}"
-        >
-          <select name="professor_id">
-            <option value="">Todos os professores</option>
-            {% for prof in professores %}
-            <option value="{{ prof.id }}">{{ prof.nome }}</option>
-            {% endfor %}
-          </select>
-          <input type="month" name="mes" required />
-          <button type="submit">PDF mensal</button>
+          <button type="submit">PDF grade semanal</button>
         </form>
       </section>
 

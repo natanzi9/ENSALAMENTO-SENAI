@@ -131,3 +131,51 @@ th {
 .form-pdf button:hover {
     background: #083b78;
 }
+.acoes-periodo h2 {
+    margin-top: 0;
+    font-size: 18px;
+}
+.campos-periodo {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 12px;
+}
+.campos-periodo label {
+    display: flex;
+    flex-direction: column;
+    font-size: 14px;
+    font-weight: bold;
+    gap: 6px;
+    min-width: 180px;
+    flex: 1;
+}
+.campos-periodo select,
+.campos-periodo input {
+    padding: 10px;
+    font-size: 15px;
+    border: 1px solid #d9e1ec;
+    border-radius: 6px;
+    background: #fff;
+}
+.botoes-pdf button {
+    background: #0a4c9a;
+    color: white;
+    border: 0;
+    border-radius: 6px;
+    padding: 12px 20px;
+    font-size: 15px;
+    font-weight: bold;
+    cursor: pointer;
+}
+.botoes-pdf button:hover {
+    background: #083b78;
+}
+.divisor-pdf {
+    border: 0;
+    border-top: 1px solid #d9e1ec;
+    margin: 18px 0;
+}
+[hidden] {
+    display: none !important;
+}
