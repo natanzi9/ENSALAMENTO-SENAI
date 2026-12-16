@@ -1,18 +1,34 @@
-const nomesDias = ["Domingo", "Segunda-feira", "Terça-feira",
-  "Quarta-feira", "Quinta-feira", "Sexta-feira", "Sábado"];
+const nomesDias = [
+  "Domingo",
+  "Segunda-feira",
+  "Terça-feira",
+  "Quarta-feira",
+  "Quinta-feira",
+  "Sexta-feira",
+  "Sábado",
+  "Domingo",
+];
+
+atualizar();
+setInterval(atualizar, 1000);
 
 function pad(n) {
   return String(n).padStart(2, "0");
 }
 
 function atualizar() {
-  const agora = new Date();
+  const agora = new Date(Date.now() - 3 * 60 * 60 * 1000);
   const hhmm = pad(agora.getHours()) + ":" + pad(agora.getMinutes());
 
   document.getElementById("relogio").textContent = hhmm;
   document.getElementById("dataAtual").textContent =
-    nomesDias[agora.getDay()] + ", " + pad(agora.getDate()) + "/" +
-    pad(agora.getMonth() + 1) + "/" + agora.getFullYear();
+    nomesDias[agora.getDay()] +
+    ", " +
+    pad(agora.getDate()) +
+    "/" +
+    pad(agora.getMonth() + 1) +
+    "/" +
+    agora.getFullYear();
 
   // destaca a aula em andamento e apaga as que já acabaram
   document.querySelectorAll("tr[data-inicio]").forEach((linha) => {
@@ -30,8 +46,8 @@ document.addEventListener("DOMContentLoaded", () => {
 // ===== rolagem automática (para quando a lista não cabe na tela) =====
 (function () {
   // ---- ajustes (pode mudar) ----
-  const VELOCIDADE = 40;               // pixels por segundo (maior = mais rápido)
-  const PAUSA = 5000;                  // ms parado no começo e no fim da lista
+  const VELOCIDADE = 40; // pixels por segundo (maior = mais rápido)
+  const PAUSA = 5000; // ms parado no começo e no fim da lista
   const ATUALIZAR_SEM_ROLAGEM = 60000; // ms entre atualizações se a lista cabe na tela
 
   // deixa o cabeçalho da tabela fixo logo abaixo da faixa azul
@@ -39,7 +55,7 @@ document.addEventListener("DOMContentLoaded", () => {
   if (topo) {
     document.documentElement.style.setProperty(
       "--topo-h",
-      topo.offsetHeight + "px"
+      topo.offsetHeight + "px",
     );
   }
 

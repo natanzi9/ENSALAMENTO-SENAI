@@ -1,5 +1,6 @@
 from io import BytesIO
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, timedelta, timezone
+
 import os
 import re
 
@@ -13,16 +14,22 @@ from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, Tabl
 from calendar import monthrange
 from xml.sax.saxutils import escape
 
-DIAS = ["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"]
+DIAS = ["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom",]
 TURNOS_PROFESSOR = [
     ("manhã/tarde", "07:00", "17:00"),
     ("tarde/noite", "13:00", "22:30"),
     ("integral", "08:00", "17:00"),
+    ("noite", "18:30", "22:30"),
 ]
 
 app = Flask(__name__)
 app.secret_key = "ensalamento-senai"
 _estrutura_verificada = False
+
+BRASILIA = timezone(timedelta(hours=-3))
+
+def agora_brasilia():
+    return datetime.now(BRASILIA)
 
 
 def extrair_turno_professor(categoria):
@@ -1704,7 +1711,7 @@ def relatorio_pdf_semanal():
     celula.leading = 11
 
     aulas = buscar_aulas_pdf()
-    agora = datetime.now().strftime("%d/%m/%Y %H:%M")
+    agora = agora_brasilia().strftime("%d/%m/%Y %H:%M")
 
     elementos = [
         Paragraph("SENAI - Relatório semanal de ensalamento", estilos["Title"]),
@@ -1734,7 +1741,7 @@ def relatorio_pdf_diario():
     dia = request.args.get("dia", "")
 
     if dia not in DIAS:
-        hoje = datetime.now().weekday()
+        hoje = agora_brasilia().weekday()
         dia = DIAS[hoje] if hoje < len(DIAS) else DIAS[0]
 
     estilos = getSampleStyleSheet()
@@ -1748,7 +1755,7 @@ def relatorio_pdf_diario():
         if dia in a["dias"].split(", ")
     ]
 
-    agora = datetime.now().strftime("%d/%m/%Y %H:%M")
+    agora = agora_brasilia().strftime("%d/%m/%Y %H:%M")
 
     elementos = [
         Paragraph(
@@ -1920,7 +1927,7 @@ def horario_pdf_professor():
     prof = professores[0]
 
     estilos, celula = estilo_celula()
-    agora = datetime.now().strftime("%d/%m/%Y %H:%M")
+    agora = agora_brasilia().strftime("%d/%m/%Y %H:%M")
 
     elementos = [
         Paragraph(
@@ -2088,7 +2095,7 @@ def horario_pdf_mensal():
         ano, numero_mes = (int(x) for x in mes.split("-"))
         date(ano, numero_mes, 1)
     except ValueError:
-        hoje = datetime.now()
+        hoje = agora_brasilia()
         ano, numero_mes = hoje.year, hoje.month
 
     professores, datas_por_aula, eventos, limites_cursos = buscar_aulas_professores(professor_id or None)
@@ -2115,7 +2122,7 @@ def horario_pdf_mensal():
 def resolver_periodo_busca(args):
     """Resolve data inicial, data final e rótulo a partir da busca fixa ou personalizada."""
     tipo = args.get("tipo_periodo", "mes")
-    hoje = date.today()
+    hoje = agora_brasilia().date()
 
     if tipo == "dia":
         ref = parse_data(args.get("data_dia")) or hoje
@@ -2285,7 +2292,7 @@ def organizador():
     )
     todos_cursos = cursor.fetchall()
 
-    hoje = date.today()
+    hoje = agora_brasilia().date()
     cursos_ativos = []
     for c in todos_cursos:
         fim_c = parse_data(c["data_fim"])
@@ -2764,7 +2771,7 @@ def cronograma_curso():
     cursor.close()
     con.close()
 
-    hoje = date.today()
+    hoje = agora_brasilia().date()
     cursos_disponiveis = []
     for c in todos_cursos:
         fim_c = parse_data(c["data_fim"])
@@ -2797,7 +2804,7 @@ def cronograma_curso_pdf():
 
     curso = dados["curso"]
     estilos, celula = estilo_celula()
-    agora = datetime.now().strftime("%d/%m/%Y %H:%M")
+    agora = agora_brasilia().strftime("%d/%m/%Y %H:%M")
 
     ferias_txt = (
         f"Sim ({formatar_data_br(curso['ferias_inicio'])} a {formatar_data_br(curso['ferias_fim'])})"
@@ -2913,7 +2920,7 @@ def ensalamento_pdf():
 
 @app.route("/monitor")
 def monitor():
-    agora = datetime.now()
+    agora = agora_brasilia()
     hoje = agora.date()
 
     indice = agora.weekday()
