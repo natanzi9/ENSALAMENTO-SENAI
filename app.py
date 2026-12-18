@@ -73,6 +73,20 @@ def garantir_estrutura_banco():
     except Exception:
         return
 
+        cursor.execute(
+            """
+            CREATE TABLE IF NOT EXISTS aulas_excecoes (
+                id INT AUTO_INCREMENT PRIMARY KEY,
+                aula_id INT NOT NULL,
+                tipo ENUM('cancelamento', 'remanejamento', 'avulsa') NOT NULL,
+                data_original DATE NULL,
+                data_nova DATE NULL,
+                motivo VARCHAR(255) NULL,
+                FOREIGN KEY (aula_id) REFERENCES aulas(id) ON DELETE CASCADE,
+                UNIQUE KEY uq_aula_data_original (aula_id, data_original)
+            )
+            """
+        )
     cursor = con.cursor()
     try:
         colunas_cursos = {
@@ -94,6 +108,21 @@ def garantir_estrutura_banco():
             )
             if cursor.fetchone()[0] == 0:
                 cursor.execute(f"ALTER TABLE cursos ADD COLUMN {coluna} {definicao}")
+
+        cursor.execute(
+            """
+            SELECT CHARACTER_MAXIMUM_LENGTH
+            FROM information_schema.columns
+            WHERE table_schema = DATABASE()
+              AND table_name = 'cursos'
+              AND column_name = 'local_curso'
+            """
+        )
+        coluna_local = cursor.fetchone()
+        if coluna_local and coluna_local[0] < 40:
+            cursor.execute(
+                "ALTER TABLE cursos MODIFY COLUMN local_curso VARCHAR(40) NOT NULL"
+            )
 
         for coluna in ("data_inicio", "data_fim"):
             cursor.execute(
@@ -327,6 +356,33 @@ def calcular_datas_por_uc(aulas, eventos, limites_cursos):
                     if carga_uc > 0 and horas_acumuladas >= carga_uc:
                         break
             dia_atual += timedelta(days=1)
+
+    return datas_por_aula
+
+
+def aplicar_excecoes_aulas(datas_por_aula, excecoes):
+    """
+    Remove a data original cancelada/remanejada e adiciona a data de reposição.
+    Retorna o mesmo formato usado pelo monitor e pelo cronograma:
+    {aula_id: set(datas)}.
+    """
+    for excecao in excecoes:
+        aula_id = int(excecao["aula_id"])
+
+        # Garante uma lista de datas para esta aula.
+        datas_por_aula.setdefault(aula_id, set())
+
+        data_original = parse_data(excecao.get("data_original"))
+        data_nova = parse_data(excecao.get("data_nova"))
+        tipo = excecao.get("tipo")
+
+        # Cancelamento e remanejamento retiram a ocorrência da data original.
+        if tipo in ("cancelamento", "remanejamento") and data_original:
+            datas_por_aula[aula_id].discard(data_original)
+
+        # Remanejamento e aula avulsa acrescentam a data efetiva.
+        if tipo in ("remanejamento", "avulsa") and data_nova:
+            datas_por_aula[aula_id].add(data_nova)
 
     return datas_por_aula
 
@@ -2945,18 +3001,20 @@ def monitor():
             JOIN ucs    ON ucs.id    = aulas.uc_id
             JOIN cursos ON cursos.id = ucs.curso_id
             JOIN salas  ON salas.id  = aulas.sala_id
-            WHERE cursos.local_curso NOT LIKE '%externo%'
+            WHERE COALESCE(LOWER(cursos.local_curso), '') NOT LIKE '%externo%'
             ORDER BY aulas.inicio, salas.nome
         """)
 
         todas = cursor.fetchall()
         eventos = buscar_eventos_calendario(cursor)
         limites_cursos = calcular_limites_finais_cursos(cursor)
+        excecoes = buscar_excecoes_aulas(cursor)
 
         cursor.close()
         con.close()
 
         datas_por_aula = calcular_datas_por_uc(todas, eventos, limites_cursos)
+        datas_por_aula = aplicar_excecoes_aulas(datas_por_aula, excecoes)
         aulas = [
             a for a in todas
             if aula_ocorre_na_data(a, hoje, datas_por_aula, eventos, limites_cursos)
@@ -2969,7 +3027,21 @@ def monitor():
         data=agora.strftime("%d/%m/%Y"),
         hora=agora.strftime("%H:%M")
     )
+def buscar_excecoes_aulas(cursor):
+    cursor.execute(
+        """
+        SELECT aula_id, tipo, data_original, data_nova
+        FROM aulas_excecoes
+        """
+    )
 
+    excecoes = cursor.fetchall()
+
+    for excecao in excecoes:
+        excecao["data_original"] = parse_data(excecao["data_original"])
+        excecao["data_nova"] = parse_data(excecao["data_nova"])
+
+    return excecoes
 
 if __name__ == "__main__":
     app.run(host="0.0.0.0", port=5000, debug=True)

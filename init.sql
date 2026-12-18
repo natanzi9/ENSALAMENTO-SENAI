@@ -7,7 +7,7 @@ CREATE TABLE cursos (
     nome VARCHAR(100) NOT NULL,
     carga INT NOT NULL,
     turno VARCHAR(20) NOT NULL,
-    local_curso varchar(20) NOT NULL,
+    local_curso varchar(40) NOT NULL,
     data_inicio DATE NULL,
     data_fim DATE NULL,
     tem_ferias TINYINT(1) NOT NULL DEFAULT 0,
@@ -72,4 +72,14 @@ CREATE TABLE IF NOT EXISTS eventos_calendario (
     data_fim DATE NOT NULL,
     curso_id INT NULL,
     FOREIGN KEY (curso_id) REFERENCES cursos(id) ON DELETE CASCADE
+);
+CREATE TABLE IF NOT EXISTS aulas_excecoes (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    aula_id INT NOT NULL,
+    tipo ENUM('cancelamento', 'remanejamento', 'avulsa') NOT NULL,
+    data_original DATE NULL,
+    data_nova DATE NULL,
+    motivo VARCHAR(255) NULL,
+    FOREIGN KEY (aula_id) REFERENCES aulas(id) ON DELETE CASCADE,
+    UNIQUE KEY uq_aula_data_original (aula_id, data_original)
 );
